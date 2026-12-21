@@ -22,3 +22,11 @@ export * from './riot/endpoints/spectator.js';
 export * from './riot/endpoints/summoner.js';
 
 export * from './ddragon/ddragon.js';
+
+export * from './analytics/rows.js';
+export * from './analytics/sessions.js';
+export * from './analytics/champions.js';
+export * from './analytics/habits.js';
+export * from './analytics/performance.js';
+export * from './analytics/lpCurve.js';
+export * from './sync/history.js';

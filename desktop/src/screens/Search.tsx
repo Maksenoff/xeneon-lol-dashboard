@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { formatRiotId, parseRiotId } from '@xeneon/core';
 import { PlatformSelect } from '../components/PlatformSelect';
-import { t } from '../i18n/fr';
+import { labels, t } from '../i18n/fr';
+import { listFavorites, listRecents, type PlayerRef } from '../platform/db';
 import { useSettings } from '../store/settings';
 
 export function profilePath(platform: string, riotId: string): string {
@@ -25,6 +26,26 @@ export function Search() {
   }
 
   const mine = parseRiotId(settings.my_riot_id);
+  const [favorites, setFavorites] = useState<PlayerRef[]>([]);
+  const [recents, setRecents] = useState<PlayerRef[]>([]);
+  useEffect(() => {
+    void listFavorites().then(setFavorites);
+    void listRecents().then(setRecents);
+  }, []);
+
+  const list = (title: string, players: PlayerRef[]) =>
+    players.length > 0 && (
+      <section className="card">
+        <h2>{title}</h2>
+        <div className="row">
+          {players.map((p) => (
+            <button key={p.puuid} onClick={() => navigate(profilePath(p.platform, formatRiotId({ gameName: p.gameName, tagLine: p.tagLine })))}>
+              {p.gameName}#{p.tagLine} <span className="muted small">{p.platform.toUpperCase()}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
 
   return (
     <div className="container">
@@ -40,6 +61,8 @@ export function Search() {
         )}
       </form>
       {error && <div className="notice notice--error" role="alert">{error}</div>}
+      {list(labels.favorites, favorites)}
+      {list(labels.recents, recents)}
     </div>
   );
 }

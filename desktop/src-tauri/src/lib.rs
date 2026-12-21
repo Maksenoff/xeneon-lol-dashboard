@@ -3,6 +3,8 @@
 //! du système, jamais renvoyée au front).
 
 mod db;
+mod matches;
+mod players;
 mod http;
 mod secrets;
 
@@ -29,6 +31,17 @@ pub fn run() {
             db::cache_purge,
             db::cache_stats,
             db::cache_clear,
+            matches::match_known,
+            matches::match_save,
+            matches::player_rows,
+            matches::match_raw,
+            players::favorites_list,
+            players::favorite_add,
+            players::favorite_remove,
+            players::recents_list,
+            players::recent_add,
+            players::snapshot_add,
+            players::snapshots_list,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");

@@ -23,7 +23,20 @@ export interface ParticipantDto {
   gameEndedInEarlySurrender?: boolean;
   riotIdGameName?: string;
   riotIdTagline?: string;
-  challenges?: { killParticipation?: number; soloKills?: number; epicMonsterSteals?: number };
+  item0?: number;
+  item1?: number;
+  item2?: number;
+  item3?: number;
+  item4?: number;
+  item5?: number;
+  item6?: number;
+  summoner1Id?: number;
+  summoner2Id?: number;
+  pentaKills?: number;
+  quadraKills?: number;
+  totalDamageTaken?: number;
+  perks?: { styles: Array<{ style: number; selections: Array<{ perk: number }> }> };
+  challenges?: { killParticipation?: number; soloKills?: number; epicMonsterSteals?: number; teamDamagePercentage?: number };
 }
 
 export interface MatchDto {

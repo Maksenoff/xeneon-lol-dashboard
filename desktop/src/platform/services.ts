@@ -1,4 +1,4 @@
-import { RateLimiterRegistry, RiotClient } from '@xeneon/core';
+import { DataDragon, RateLimiterRegistry, RiotClient } from '@xeneon/core';
 import { tauriStorage } from './tauriStorage';
 import { tauriTransport } from './tauriTransport';
 
@@ -16,3 +16,15 @@ export const riotClient = new RiotClient({
     warn: (obj, msg) => console.warn(msg, obj),
   },
 });
+
+let dragon: DataDragon | null = null;
+let dragonLocale = '';
+
+/** Data Dragon pour la langue choisie (recréé si elle change) ; les JSON sont mis en cache localement. */
+export function getDragon(locale: string): DataDragon {
+  if (!dragon || dragonLocale !== locale) {
+    dragon = new DataDragon(tauriTransport, tauriStorage, { locale });
+    dragonLocale = locale;
+  }
+  return dragon;
+}

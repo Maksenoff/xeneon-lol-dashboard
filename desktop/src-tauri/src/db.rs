@@ -108,6 +108,15 @@ const MIGRATIONS: &[&str] = &[
       searched_at INTEGER NOT NULL
     );
     ",
+    // 4 — colonnes nécessaires à l'aperçu des parties et aux analyses (objets, multikills, part de dégâts, sorts)
+    "
+    ALTER TABLE match_participants ADD COLUMN items TEXT;           -- JSON [item0..item6]
+    ALTER TABLE match_participants ADD COLUMN penta_kills INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE match_participants ADD COLUMN quadra_kills INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE match_participants ADD COLUMN damage_share REAL;
+    ALTER TABLE match_participants ADD COLUMN spell1 INTEGER;
+    ALTER TABLE match_participants ADD COLUMN spell2 INTEGER;
+    ",
 ];
 
 pub struct Db(Mutex<Connection>);
@@ -136,9 +145,15 @@ impl Db {
         Ok(Self(Mutex::new(conn)))
     }
 
-    fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
+    pub fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
         let conn = self.0.lock().map_err(|_| "base verrouillée".to_string())?;
         f(&conn).map_err(|e| format!("base de données : {e}"))
+    }
+
+    /// Variante pour les écritures en transaction (besoin d'un accès mutable).
+    pub fn with_mut<T>(&self, f: impl FnOnce(&mut Connection) -> rusqlite::Result<T>) -> Result<T, String> {
+        let mut conn = self.0.lock().map_err(|_| "base verrouillée".to_string())?;
+        f(&mut conn).map_err(|e| format!("base de données : {e}"))
     }
 }
 
