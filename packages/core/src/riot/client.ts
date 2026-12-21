@@ -4,7 +4,7 @@
  * et le repli sur une réponse expirée du cache quand Riot est indisponible.
  * Ne connaît ni la clé API ni le réseau : tout passe par les ports `HttpTransport` et `Storage`.
  */
-import { noopLogger, systemClock, type Clock, type HttpResponse, type HttpTransport, type Logger, type Storage } from '../ports/index.js';
+import { noopLogger, systemClock, TransportError, type Clock, type HttpResponse, type HttpTransport, type Logger, type Storage } from '../ports/index.js';
 import { Priority, type RateLimiterRegistry } from './rateLimiter.js';
 
 export type { Logger } from '../ports/index.js';
@@ -107,6 +107,7 @@ export class RiotClient {
       try {
         res = await this.opts.transport.request({ target: 'riot', host: req.host, path: req.path, query: this.queryStrings(req) });
       } catch (err) {
+        if (err instanceof TransportError && !err.retryable) throw err;
         lastError = err;
         this.logger.warn({ ...logCtx, attempt, err: String(err) }, 'Erreur réseau Riot, nouvel essai');
         await this.clock.sleep(backoffMs(attempt));

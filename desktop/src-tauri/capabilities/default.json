@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions minimales : la webview n'a accès ni au système de fichiers, ni au shell, ni au réseau direct.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

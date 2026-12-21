@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RiotApiError, RiotClient, type RiotRequest } from '../src/riot/client.js';
 import { RateLimiterRegistry } from '../src/riot/rateLimiter.js';
 import { MemoryStorage, res, sequenceTransport, TEST_API_KEY } from './helpers.js';
-import type { HttpTransport } from '../src/ports/index.js';
+import { TransportError, type HttpTransport } from '../src/ports/index.js';
 
 const REQ: RiotRequest = { host: 'europe', path: '/test/v1/thing', methodKey: 'test', ttlMs: 60_000 };
 
@@ -111,6 +111,12 @@ describe('RiotClient', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(await p).toEqual({ v: 1 });
     expect(t.fn).toHaveBeenCalledTimes(3);
+  });
+
+  it('ne réessaie pas une erreur de transport non réessayable (ex. pas de clé)', async () => {
+    const t = sequenceTransport(new TransportError('Aucune clé', 'no_key', false));
+    await expect(client(t).get(REQ)).rejects.toMatchObject({ code: 'no_key' });
+    expect(t.fn).toHaveBeenCalledTimes(1);
   });
 
   it('réessaie après une erreur réseau', async () => {

@@ -1,0 +1,81 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+}
+a { color: var(--color-accent); text-decoration: none; }
+a:hover { color: var(--color-accent-hover); }
+h1, h2, h3 { margin: 0 0 var(--space-3); font-weight: var(--font-weight-semibold); }
+h1 { font-size: var(--font-size-xl); }
+h2 { font-size: var(--font-size-lg); }
+p { margin: 0 0 var(--space-3); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.app { display: flex; flex-direction: column; height: 100%; }
+.nav {
+  display: flex; align-items: center; gap: var(--space-4);
+  height: var(--nav-height); padding: 0 var(--space-5);
+  background: var(--color-surface); border-bottom: var(--border-width) solid var(--color-border);
+}
+.nav__brand { font-weight: var(--font-weight-semibold); color: var(--color-text); }
+.nav__link { color: var(--color-text-muted); }
+.nav__link--active { color: var(--color-text); }
+.nav__spacer { flex: 1; }
+.main { flex: 1; overflow: auto; padding: var(--space-5); }
+.container { max-width: var(--layout-max-width); margin: 0 auto; }
+
+.card {
+  background: var(--color-surface); border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg); padding: var(--space-4); margin-bottom: var(--space-4);
+}
+.row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
+.field__label { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.muted { color: var(--color-text-muted); }
+.small { font-size: var(--font-size-sm); }
+
+input, select, button {
+  height: var(--control-height); padding: 0 var(--space-3);
+  background: var(--color-surface-raised); color: var(--color-text);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md);
+  font: inherit;
+}
+input { min-width: 16rem; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--color-accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--color-accent); color: var(--color-text-on-accent); border-color: var(--color-accent); font-weight: var(--font-weight-semibold); }
+button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+
+.notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); margin-bottom: var(--space-4); }
+.notice--error { border-color: var(--color-loss); }
+.notice--ok { border-color: var(--color-win); }
+.notice--info { border-color: var(--color-info); }
+
+.stat-tile { background: var(--color-surface-raised); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); min-width: 8rem; }
+.stat-tile__label { font-size: var(--font-size-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.stat-tile__value { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.stat-tile__hint { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+.rank-badge { display: flex; align-items: center; gap: var(--space-3); }
+.rank-badge__mark {
+  width: var(--icon-size-md); height: var(--icon-size-md); border-radius: 50%;
+  border: 3px solid var(--tier-color, var(--color-tier-unranked));
+  display: grid; place-items: center; font-weight: var(--font-weight-semibold); color: var(--tier-color, var(--color-tier-unranked));
+}
+.rank-badge__title { font-weight: var(--font-weight-semibold); }
+
+.profile-head { display: flex; gap: var(--space-4); align-items: center; }
+.profile-head__icon { width: var(--icon-size-lg); height: var(--icon-size-lg); border-radius: var(--radius-lg); background: var(--color-surface-raised); object-fit: cover; }
+.ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-4); }
+
+.skeleton { background: linear-gradient(90deg, var(--skeleton-base), var(--skeleton-highlight), var(--skeleton-base)); background-size: 200% 100%; border-radius: var(--radius-md); }
+@media (prefers-reduced-motion: no-preference) { .skeleton { animation: shimmer 1.6s linear infinite; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.empty { text-align: center; padding: var(--space-6); color: var(--color-text-muted); }

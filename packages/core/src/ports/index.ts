@@ -36,6 +36,21 @@ export interface HttpTransport {
   request(req: HttpRequest): Promise<HttpResponse>;
 }
 
+/**
+ * Erreur levée par un transport. `retryable: false` = inutile de réessayer
+ * (ex. aucune clé configurée, destination refusée par la liste blanche).
+ */
+export class TransportError extends Error {
+  constructor(
+    message: string,
+    public readonly code: string,
+    public readonly retryable: boolean,
+  ) {
+    super(message);
+    this.name = 'TransportError';
+  }
+}
+
 export interface CacheEntry {
   status: number;
   body: string | null;
