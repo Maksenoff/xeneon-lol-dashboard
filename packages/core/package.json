@@ -1,0 +1,19 @@
+{
+  "name": "@xeneon/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Logique métier LoL en TypeScript pur (aucune dépendance à Node, Fastify ni SQLite)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

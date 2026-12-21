@@ -1,0 +1,24 @@
+/** Point d'entrée de @xeneon/core : tout ce qui est public. */
+export * from './ports/index.js';
+
+export * from './domain/lp.js';
+export * from './domain/periods.js';
+export * from './domain/platforms.js';
+export * from './domain/positions.js';
+export * from './domain/queues.js';
+export * from './domain/rank.js';
+export * from './domain/riotId.js';
+export * from './domain/streaks.js';
+export * from './domain/tags.js';
+
+export * from './riot/client.js';
+export * from './riot/rateLimiter.js';
+export * from './riot/types.js';
+export * from './riot/endpoints/account.js';
+export * from './riot/endpoints/league.js';
+export * from './riot/endpoints/mastery.js';
+export * from './riot/endpoints/match.js';
+export * from './riot/endpoints/spectator.js';
+export * from './riot/endpoints/summoner.js';
+
+export * from './ddragon/ddragon.js';

@@ -1,7 +1,14 @@
 # Architecture — app desktop LoL
 
-Statut : **phase 0 (cadrage)**. Rien n'est encore codé. Ce document décrit la cible, les décisions
-prises et les points à trancher (§7).
+Statut : **phase 1 terminée** (`packages/core` extrait). Ce document décrit la cible et les décisions.
+
+Décisions validées (phase 0) : projets npm indépendants (pas de workspaces), SQLite via `rusqlite` et commandes
+Rust typées, timelines chargées à la demande, repères négatifs désactivés par défaut, emblèmes téléchargés à la
+demande (hôte `static.developer.riotgames.com` à ajouter à la liste blanche en phase 2).
+
+Phase 1 : `backend/` n'a pas été modifié (il garde ses copies). `core` reprend `domain/`, `riot/` et un
+`DataDragon` réécrit sur les ports. Les images Data Dragon ne passent pas par `core` : l'interface les charge
+via `imageUrls`. Le §7 ci-dessous est l'historique du cadrage.
 
 ## 1. Vue d'ensemble
 
