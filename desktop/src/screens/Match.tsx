@@ -133,7 +133,7 @@ function TeamTable({ team, rows, dragon, match, ranks, myId }: { team: number; r
                       <div><strong>{playerName(r)}</strong></div>
                       <div className="muted small">{dragon.championName(r.championId) ?? r.championName} · {labels.roles[r.position ?? ''] ?? '–'} · niv. {r.champLevel ?? '–'}</div>
                     </div>
-                    <div className="row" style={{ gap: 2 }}>
+                    <div className="runes-grid">
                       {sp.map((u, i) => <img key={i} className="spell-icon" src={u ?? undefined} alt="" />)}
                       {keystone && <img className="spell-icon" src={keystone} alt="" />}
                       {second && <img className="spell-icon" src={second} alt="" />}

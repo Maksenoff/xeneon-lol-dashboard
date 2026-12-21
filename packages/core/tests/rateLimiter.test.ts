@@ -58,6 +58,16 @@ describe('HostRateLimiter', () => {
     expect(order).toEqual(['first', 'live', 'background']);
   });
 
+  it('réserve une part du quota à l’utilisateur : le fond n’épuise jamais la fenêtre', async () => {
+    const limiter = new HostRateLimiter([{ count: 10, windowMs: 100_000 }]);
+    const bg = track(limiter, 20, 'bg', Priority.Background);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bg).toHaveLength(8); // 80 % de 10
+    const user = track(limiter, 2, 'user', Priority.UserAction);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(user).toHaveLength(2); // passent immédiatement, sans attendre la fin de la fenêtre
+  });
+
   it('applique les limites de méthode annoncées par Riot', async () => {
     const limiter = new HostRateLimiter([{ count: 100, windowMs: 1000 }]);
     limiter.updateFromHeaders('slow', { 'x-method-rate-limit': '1:10' });

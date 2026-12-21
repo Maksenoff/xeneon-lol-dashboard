@@ -32,6 +32,12 @@ export const DEV_KEY_APP_LIMITS: Limit[] = [
   { count: 100, windowMs: 120_000 },
 ];
 
+/**
+ * Part du quota « application » que les tâches de fond (complétion de l'historique) peuvent consommer.
+ * Les 20 % restants servent aux clics de l'utilisateur, qui ne doivent jamais attendre derrière 100 parties.
+ */
+export const BACKGROUND_SHARE = 0.8;
+
 /** Marge ajoutée à chaque attente pour absorber latence réseau et décalage d'horloge. */
 const SAFETY_MARGIN_MS = 100;
 
@@ -73,10 +79,12 @@ class Scope {
   }
 
   /** Temps à attendre avant de pouvoir émettre une requête (0 = maintenant). */
-  waitMs(now: number): number {
+  waitMs(now: number, share = 1): number {
     this.prune(now);
     let wait = Math.max(0, this.blockedUntil - now);
-    for (const { count, windowMs } of this.limits) {
+    for (const { count: full, windowMs } of this.limits) {
+      // `share` < 1 : une file de basse priorité n'utilise qu'une part du quota, le reste reste libre pour l'utilisateur.
+      const count = Math.max(1, Math.floor(full * share));
       const inWindow = this.countSince(now - windowMs);
       if (inWindow >= count) {
         // Il faut que les (inWindow - count + 1) plus anciennes requêtes de la fenêtre expirent :
@@ -176,7 +184,8 @@ export class HostRateLimiter {
     for (let i = 0; i < this.queue.length; ) {
       const waiter = this.queue[i]!;
       const method = this.method(waiter.methodKey);
-      const wait = Math.max(this.app.waitMs(now), method.waitMs(now));
+      const share = waiter.priority === Priority.Background ? BACKGROUND_SHARE : 1;
+      const wait = Math.max(this.app.waitMs(now, share), method.waitMs(now));
       if (wait === 0) {
         this.app.record(now);
         method.record(now);

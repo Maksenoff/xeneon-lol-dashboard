@@ -183,3 +183,5 @@ button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
 .cmp__bar--b > div { background: var(--color-info); }
 
 .card h3 { margin-top: var(--space-5); }
+
+.runes-grid { display: grid; grid-template-columns: repeat(2, 20px); gap: 2px; flex: none; }

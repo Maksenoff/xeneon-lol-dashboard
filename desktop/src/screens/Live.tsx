@@ -233,7 +233,7 @@ function PlayerCard({ platform, p, role, dragon, rows, myPuuid, showVsMe, onHist
           <div><strong>{p.bot ? L.bot : puuid ? (name ?? '?') : L.hidden}</strong>{tag && <span className="muted"> #{tag}</span>}</div>
           <div className="muted small">{champName}{role && ` · ${labels.roles[role]} (${L.roleEstimated})`}</div>
         </div>
-        <div className="row" style={{ gap: 2 }}>
+        <div className="runes-grid">
           {spells.map((u, i) => <img key={i} className="spell-icon" src={u ?? undefined} alt="" />)}
           {keystone && <img className="spell-icon" src={keystone} alt="" />}
           {subStyle && <img className="spell-icon" src={subStyle} alt="" />}
