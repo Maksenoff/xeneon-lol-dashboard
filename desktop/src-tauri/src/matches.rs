@@ -198,10 +198,47 @@ pub fn match_raw(db: tauri::State<'_, Db>, match_id: String) -> Result<Option<St
     db.with(|c| c.query_row("SELECT raw_json FROM matches WHERE match_id = ?1", params![match_id], |r| r.get(0)).optional())
 }
 
+/// Timeline compacte déjà calculée (JSON dérivé, jamais le brut de Riot).
+#[tauri::command]
+pub fn timeline_get(db: tauri::State<'_, Db>, match_id: String) -> Result<Option<String>, String> {
+    use rusqlite::OptionalExtension;
+    db.with(|c| c.query_row("SELECT compact_json FROM match_timelines WHERE match_id = ?1", params![match_id], |r| r.get(0)).optional())
+}
+
+/// Refusée si la partie n'est pas en base (clé étrangère) ou si le JSON est démesuré.
+#[tauri::command]
+pub fn timeline_save(db: tauri::State<'_, Db>, match_id: String, compact_json: String) -> Result<(), String> {
+    if compact_json.len() > 2_000_000 {
+        return Err("timeline trop volumineuse".into());
+    }
+    db.with(|c| save_timeline(c, &match_id, &compact_json))
+}
+
+pub fn save_timeline(conn: &Connection, match_id: &str, json: &str) -> rusqlite::Result<()> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    conn.execute(
+        "INSERT INTO match_timelines (match_id, compact_json, computed_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(match_id) DO UPDATE SET compact_json = excluded.compact_json, computed_at = excluded.computed_at",
+        params![match_id, json, now],
+    )
+    .map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::db::migrate;
+
+    #[test]
+    fn la_timeline_exige_une_partie_existante() {
+        let mut c = conn();
+        assert!(save_timeline(&c, "M1", "{}").is_err());
+        save_match(&mut c, &m("M1", 1000, vec![row("P", 67)])).unwrap();
+        save_timeline(&c, "M1", "{\"v\":1}").unwrap();
+        save_timeline(&c, "M1", "{\"v\":2}").unwrap();
+        let v: String = c.query_row("SELECT compact_json FROM match_timelines WHERE match_id='M1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(v, "{\"v\":2}");
+    }
 
     fn conn() -> Connection {
         let mut c = Connection::open_in_memory().unwrap();

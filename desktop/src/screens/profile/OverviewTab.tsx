@@ -10,7 +10,7 @@ type Item = { kind: 'header'; text: string } | { kind: 'game'; row: GameRow };
 const ROW_HEIGHT = 64;
 const LIST_HEIGHT = 560;
 
-export function OverviewTab({ rows, dragon }: { rows: GameRow[]; dragon: DataDragon }) {
+export function OverviewTab({ rows, dragon, platform }: { rows: GameRow[]; dragon: DataDragon; platform: string }) {
   const [queue, setQueue] = useState('');
   const [champion, setChampion] = useState('');
   const [role, setRole] = useState('');
@@ -68,7 +68,7 @@ export function OverviewTab({ rows, dragon }: { rows: GameRow[]; dragon: DataDra
           items={items}
           itemHeight={ROW_HEIGHT}
           height={LIST_HEIGHT}
-          render={(item) => (item.kind === 'header' ? <div className="session-header">{item.text}</div> : <MatchRow row={item.row} dragon={dragon} now={now} />)}
+          render={(item) => (item.kind === 'header' ? <div className="session-header">{item.text}</div> : <MatchRow row={item.row} dragon={dragon} now={now} href={`/match/${platform}/${item.row.matchId}`} />)}
         />
       )}
     </>

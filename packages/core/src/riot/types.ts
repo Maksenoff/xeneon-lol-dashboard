@@ -85,6 +85,9 @@ export interface MatchTimelineEvent {
   laneType?: string;
   killerTeamId?: number;
   wardType?: string;
+  levelUpType?: string;
+  beforeId?: number;
+  afterId?: number;
 }
 
 export interface MatchTimelineFrame {

@@ -1,12 +1,13 @@
+import { Link } from 'wouter';
 import { BADGE_LABELS, badgesFor, queueLabel, type DataDragon, type GameRow } from '@xeneon/core';
 import { formatDuration, formatKda, oneDecimal, timeAgo } from '../format';
 import { labels } from '../i18n/fr';
 import { ChampionIcon } from './ChampionIcon';
 
-export function MatchRow({ row, dragon, now, score }: { row: GameRow; dragon: DataDragon; now: number; score?: number }) {
+export function MatchRow({ row, dragon, now, score, href }: { row: GameRow; dragon: DataDragon; now: number; score?: number; href?: string }) {
   const outcome = row.remake ? 'remake' : row.win ? 'win' : 'loss';
   const items = row.items.slice(0, 6);
-  return (
+  const body = (
     <div className={`match-row match-row--${outcome}`}>
       <ChampionIcon dragon={dragon} championId={row.championId} name={dragon.championName(row.championId) ?? row.championName} />
       <div className="match-row__main">
@@ -32,4 +33,5 @@ export function MatchRow({ row, dragon, now, score }: { row: GameRow; dragon: Da
       </div>
     </div>
   );
+  return href ? <Link className="match-row__link" to={href}>{body}</Link> : body;
 }

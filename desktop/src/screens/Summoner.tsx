@@ -154,10 +154,10 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
           <div aria-busy="true"><Skeleton height="var(--space-6)" /><div style={{ height: 'var(--space-2)' }} /><Skeleton height="var(--space-6)" /><div style={{ height: 'var(--space-2)' }} /><Skeleton height="var(--space-6)" /></div>
         ) : (
           <>
-            {tab === 'overview' && <OverviewTab rows={rows} dragon={dragon} key={ready ? 'r' : 'n'} />}
+            {tab === 'overview' && <OverviewTab rows={rows} dragon={dragon} platform={platform} key={ready ? 'r' : 'n'} />}
             {tab === 'champions' && <ChampionsTab rows={rows} dragon={dragon} platform={platform} puuid={puuid} />}
             {tab === 'habits' && <HabitsTab rows={rows} />}
-            {tab === 'best' && <BestTab rows={rows} dragon={dragon} />}
+            {tab === 'best' && <BestTab rows={rows} dragon={dragon} platform={platform} />}
             {tab === 'lp' && <LpTab tracked={tracked} snapshots={snapshots} onFollow={() => void toggleFollow()} />}
           </>
         )}

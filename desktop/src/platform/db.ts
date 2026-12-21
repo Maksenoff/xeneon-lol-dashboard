@@ -39,3 +39,7 @@ export const addRecent = (player: PlayerRef) => invoke('recent_add', { player })
 export const listSnapshots = (puuid: string) => invoke<RankSnapshotRow[]>('snapshots_list', { puuid });
 export const addSnapshot = (s: { puuid: string; queueType: string; tier: string; division: string; lp: number; wins: number; losses: number }) =>
   invoke('snapshot_add', { s });
+
+export const getMatchRaw = (matchId: string) => invoke<string | null>('match_raw', { matchId });
+export const getCompactTimeline = (matchId: string) => invoke<string | null>('timeline_get', { matchId });
+export const saveCompactTimeline = (matchId: string, compactJson: string) => invoke<void>('timeline_save', { matchId, compactJson });

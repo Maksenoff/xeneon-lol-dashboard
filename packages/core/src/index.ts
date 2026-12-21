@@ -30,3 +30,5 @@ export * from './analytics/habits.js';
 export * from './analytics/performance.js';
 export * from './analytics/lpCurve.js';
 export * from './sync/history.js';
+export * from './analytics/timeline.js';
+export * from './analytics/duels.js';
