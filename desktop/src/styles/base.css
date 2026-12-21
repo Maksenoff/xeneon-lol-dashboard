@@ -181,3 +181,5 @@ button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
 .cmp__bar--a { justify-content: flex-end; }
 .cmp__bar > div { height: 100%; background: var(--color-accent); }
 .cmp__bar--b > div { background: var(--color-info); }
+
+.card h3 { margin-top: var(--space-5); }

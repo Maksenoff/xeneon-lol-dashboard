@@ -200,8 +200,8 @@ function keyPointText(k: KeyPoint, rows: GameRow[], compact: CompactTimeline): s
   const kp = L.keyPoint;
   switch (k.id) {
     case 'first_blood': return kp.first_blood(who(k.killer));
-    case 'max_lead': return kp.max_lead(team, k.gold ?? 0);
-    case 'turning_point': return kp.turning_point(team, k.gold ?? compact.winnerMaxDeficit);
+    case 'max_lead': return kp.max_lead(team, Math.round(k.gold ?? 0));
+    case 'turning_point': return kp.turning_point(team, Math.round(k.gold ?? compact.winnerMaxDeficit));
     case 'baron': return kp.baron(team);
     case 'soul': return kp.soul(team);
     case 'first_inhibitor': return kp.first_inhibitor(team);
