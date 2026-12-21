@@ -230,3 +230,28 @@ export const liveLabels = {
   openProfile: 'Profil',
   noMine: 'Renseigne ton Riot ID dans les Réglages pour voir ton historique contre chaque champion.',
 };
+
+export const cmpLabels = {
+  nav: 'Comparer',
+  title: 'Comparer deux joueurs',
+  playerA: 'Joueur A',
+  playerB: 'Joueur B',
+  submit: 'Comparer',
+  withMe: 'Comparer avec moi',
+  favorites: 'Favoris',
+  me: 'Moi',
+  needTwo: 'Choisis deux joueurs différents.',
+  rank: 'Rang solo/duo',
+  games: 'Parties analysées',
+  metrics: { winrate: 'Winrate', kda: 'KDA', csPerMin: 'CS/min', visionPerMin: 'Vision/min', damagePerMin: 'Dégâts/min', killParticipation: 'Participation aux kills', recentWinrate: 'Forme récente (20 parties)' },
+  few: 'Moins de 10 parties : ces moyennes sont peu fiables.',
+  roles: 'Rôles',
+  commonChampions: 'Champions en commun',
+  commonMatches: 'Parties communes',
+  noCommonChampions: 'Aucun champion en commun.',
+  noCommon: 'Aucune partie commune dans les données stockées (elles se complètent à chaque chargement de profil).',
+  duo: (g: number, w: number) => `En duo (même équipe) : ${g} partie${g > 1 ? 's' : ''}, ${w} victoire${w > 1 ? 's' : ''}`,
+  versus: (g: number, a: number, b: number) => `Face à face : ${g} partie${g > 1 ? 's' : ''} — A ${a} V, B ${b} V`,
+  na: '–',
+  loadingPlayer: 'Chargement…',
+};

@@ -167,3 +167,17 @@ button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
 .chip--strong { border-color: var(--color-win); color: var(--color-win); }
 .chip--weak { border-color: var(--color-warning); color: var(--color-warning); }
 .chip--info { border-color: var(--color-info); color: var(--color-info); }
+
+/* ── Comparaison ── */
+.cmp__heads { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.cmp { display: flex; flex-direction: column; gap: var(--space-3); }
+.cmp__row { display: grid; grid-template-columns: 5rem 1fr 5rem; gap: var(--space-3); align-items: center; }
+.cmp__val { font-weight: var(--font-weight-semibold); text-align: right; }
+.cmp__row > .cmp__val:last-child { text-align: left; }
+.cmp__val--best { color: var(--color-win); }
+.cmp__bars { display: grid; grid-template-columns: 1fr 9rem 1fr; gap: var(--space-2); align-items: center; }
+.cmp__label { text-align: center; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.cmp__bar { height: var(--space-2); background: var(--color-surface-raised); border-radius: var(--radius-sm); overflow: hidden; display: flex; }
+.cmp__bar--a { justify-content: flex-end; }
+.cmp__bar > div { height: 100%; background: var(--color-accent); }
+.cmp__bar--b > div { background: var(--color-info); }

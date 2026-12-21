@@ -8,7 +8,8 @@ import { RankBadge } from '../components/RankBadge';
 import { Skeleton } from '../components/Skeleton';
 import { StatTile } from '../components/StatTile';
 import { Tabs } from '../components/Tabs';
-import { labels, liveLabels, t } from '../i18n/fr';
+import { cmpLabels, labels, liveLabels, t } from '../i18n/fr';
+import { comparePath } from './Compare';
 import { explainError } from '../platform/errors';
 import { addFavorite, addRecent, addSnapshot, listFavorites, listSnapshots, removeFavorite, type PlayerRef } from '../platform/db';
 import { riotClient } from '../platform/services';
@@ -125,6 +126,9 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
             {summoner && <StatTile label={t.profile.level(summoner.summonerLevel)} value={platform.toUpperCase()} />}
             {tracked && <span className="chip">{labels.tracked}</span>}
             <Link className="nav__link" to={`/live/${platform}/${encodeURIComponent(`${account.gameName}#${account.tagLine}`)}`}>{liveLabels.title}</Link>
+            {!isMine && me.ok && (
+              <Link className="nav__link" to={comparePath(mine.my_platform, `${me.value.gameName}#${me.value.tagLine}`, platform, `${account.gameName}#${account.tagLine}`)}>{cmpLabels.withMe}</Link>
+            )}
             {!isMine && <button onClick={() => void toggleFollow()}>{favorite ? labels.unfollow : labels.follow}</button>}
           </div>
         </div>

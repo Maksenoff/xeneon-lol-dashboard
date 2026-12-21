@@ -227,6 +227,53 @@ pub fn vs_champion(db: tauri::State<'_, Db>, me: String, champion_id: i64) -> Re
     db.with(|c| vs_stats(c, &me, champion_id))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommonMatch {
+    match_id: String,
+    game_end: i64,
+    queue_id: i64,
+    same_team: bool,
+    a_win: bool,
+    b_win: bool,
+    a_champion_id: i64,
+    b_champion_id: i64,
+}
+
+/// Parties stockées où les DEUX joueurs figurent (même équipe ou non), les plus récentes d'abord.
+/// Les 10 joueurs de chaque partie sont stockés : B apparaît même si son historique n'a pas été chargé.
+pub fn common_matches_for(conn: &Connection, a: &str, b: &str) -> rusqlite::Result<Vec<CommonMatch>> {
+    let mut stmt = conn.prepare(
+        "SELECT m.match_id, m.game_end, m.queue_id, pa.team_id = pb.team_id, pa.win, pb.win, pa.champion_id, pb.champion_id
+         FROM match_participants pa
+         JOIN match_participants pb ON pb.match_id = pa.match_id AND pb.puuid = ?2
+         JOIN matches m ON m.match_id = pa.match_id
+         WHERE pa.puuid = ?1 AND pa.remake = 0
+         ORDER BY m.game_end DESC LIMIT 500",
+    )?;
+    let rows = stmt.query_map(params![a, b], |r| {
+        Ok(CommonMatch {
+            match_id: r.get(0)?,
+            game_end: r.get(1)?,
+            queue_id: r.get(2)?,
+            same_team: r.get(3)?,
+            a_win: r.get(4)?,
+            b_win: r.get(5)?,
+            a_champion_id: r.get(6)?,
+            b_champion_id: r.get(7)?,
+        })
+    })?;
+    rows.collect()
+}
+
+#[tauri::command]
+pub fn common_matches(db: tauri::State<'_, Db>, a: String, b: String) -> Result<Vec<CommonMatch>, String> {
+    if a == b {
+        return Ok(Vec::new());
+    }
+    db.with(|c| common_matches_for(c, &a, &b))
+}
+
 /// Timeline compacte déjà calculée (JSON dérivé, jamais le brut de Riot).
 #[tauri::command]
 pub fn timeline_get(db: tauri::State<'_, Db>, match_id: String) -> Result<Option<String>, String> {
@@ -257,6 +304,22 @@ pub fn save_timeline(conn: &Connection, match_id: &str, json: &str) -> rusqlite:
 mod tests {
     use super::*;
     use crate::db::migrate;
+
+    #[test]
+    fn parties_communes_duo_et_face_a_face() {
+        let mut c = conn();
+        let mut b_ally = row("B", 2);
+        b_ally.team_id = 100;
+        let mut b_enemy = row("B", 2);
+        b_enemy.team_id = 200;
+        b_enemy.win = false;
+        save_match(&mut c, &m("M1", 1000, vec![row("A", 1), b_ally, row("C", 3)])).unwrap();
+        save_match(&mut c, &m("M2", 2000, vec![row("A", 1), b_enemy])).unwrap();
+        save_match(&mut c, &m("M3", 3000, vec![row("A", 1), row("C", 3)])).unwrap(); // B absent
+        let v = common_matches_for(&c, "A", "B").unwrap();
+        assert_eq!(v.iter().map(|x| (x.match_id.as_str(), x.same_team, x.a_win, x.b_win)).collect::<Vec<_>>(), vec![("M2", false, true, false), ("M1", true, true, true)]);
+        assert!(common_matches_for(&c, "A", "Z").unwrap().is_empty());
+    }
 
     #[test]
     fn historique_contre_un_champion() {
