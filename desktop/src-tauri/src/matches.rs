@@ -198,6 +198,35 @@ pub fn match_raw(db: tauri::State<'_, Db>, match_id: String) -> Result<Option<St
     db.with(|c| c.query_row("SELECT raw_json FROM matches WHERE match_id = ?1", params![match_id], |r| r.get(0)).optional())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VsStats {
+    games: i64,
+    wins: i64,
+    /// Parties où l'adversaire de ce champion jouait le même rôle que moi.
+    lane_games: i64,
+    lane_wins: i64,
+}
+
+/// Mes parties où `champion_id` était dans l'équipe adverse (dont, en face de moi sur la même lane).
+pub fn vs_stats(conn: &Connection, me: &str, champion_id: i64) -> rusqlite::Result<VsStats> {
+    conn.query_row(
+        "SELECT COUNT(*), COALESCE(SUM(me.win), 0),
+                COALESCE(SUM(CASE WHEN me.position IS NOT NULL AND me.position = opp.position THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN me.position IS NOT NULL AND me.position = opp.position THEN me.win ELSE 0 END), 0)
+         FROM match_participants me
+         JOIN match_participants opp ON opp.match_id = me.match_id AND opp.team_id != me.team_id AND opp.champion_id = ?2
+         WHERE me.puuid = ?1 AND me.remake = 0",
+        params![me, champion_id],
+        |r| Ok(VsStats { games: r.get(0)?, wins: r.get(1)?, lane_games: r.get(2)?, lane_wins: r.get(3)? }),
+    )
+}
+
+#[tauri::command]
+pub fn vs_champion(db: tauri::State<'_, Db>, me: String, champion_id: i64) -> Result<VsStats, String> {
+    db.with(|c| vs_stats(c, &me, champion_id))
+}
+
 /// Timeline compacte déjà calculée (JSON dérivé, jamais le brut de Riot).
 #[tauri::command]
 pub fn timeline_get(db: tauri::State<'_, Db>, match_id: String) -> Result<Option<String>, String> {
@@ -228,6 +257,29 @@ pub fn save_timeline(conn: &Connection, match_id: &str, json: &str) -> rusqlite:
 mod tests {
     use super::*;
     use crate::db::migrate;
+
+    #[test]
+    fn historique_contre_un_champion() {
+        let mut c = conn();
+        let mut mine = row("ME", 67);
+        mine.position = Some("BOTTOM".into());
+        let mut enemy_lane = row("E1", 99);
+        enemy_lane.team_id = 200;
+        enemy_lane.position = Some("BOTTOM".into());
+        let mut enemy_other = row("E2", 99);
+        enemy_other.team_id = 200;
+        enemy_other.position = Some("TOP".into());
+        let mut ally = row("A1", 99); // même champion mais dans MON équipe : ne compte pas
+        ally.team_id = 100;
+        save_match(&mut c, &m("M1", 1000, vec![mine, enemy_lane, ally])).unwrap();
+        let mut mine2 = row("ME", 22);
+        mine2.win = false;
+        mine2.position = Some("BOTTOM".into());
+        save_match(&mut c, &m("M2", 2000, vec![mine2, enemy_other])).unwrap();
+        let v = vs_stats(&c, "ME", 99).unwrap();
+        assert_eq!((v.games, v.wins, v.lane_games, v.lane_wins), (2, 1, 1, 1));
+        assert_eq!(vs_stats(&c, "ME", 1).unwrap().games, 0);
+    }
 
     #[test]
     fn la_timeline_exige_une_partie_existante() {

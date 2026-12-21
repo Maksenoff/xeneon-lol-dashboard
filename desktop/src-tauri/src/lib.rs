@@ -35,6 +35,7 @@ pub fn run() {
             matches::match_save,
             matches::player_rows,
             matches::match_raw,
+            matches::vs_champion,
             matches::timeline_get,
             matches::timeline_save,
             players::favorites_list,

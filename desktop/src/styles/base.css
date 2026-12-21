@@ -156,3 +156,14 @@ button.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
 .strip__row { position: absolute; left: 0; right: 0; }
 .keypoints { margin: 0; padding-left: var(--space-5); }
 .keypoints li { margin-bottom: var(--space-2); }
+
+/* ── Partie en cours ── */
+.live-card--viewed { border-color: var(--color-accent); }
+.live-card__head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.live-card__title { flex: 1; min-width: 0; }
+.live-card__body > * { margin-bottom: var(--space-1); }
+.live-card__tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0; }
+.chip--elite { border-color: var(--color-tier-challenger); color: var(--color-tier-challenger); }
+.chip--strong { border-color: var(--color-win); color: var(--color-win); }
+.chip--weak { border-color: var(--color-warning); color: var(--color-warning); }
+.chip--info { border-color: var(--color-info); color: var(--color-info); }

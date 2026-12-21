@@ -6,9 +6,10 @@ export interface Settings {
   my_platform: string;
   locale: string;
   tags_negative: boolean;
+  watch_background: boolean;
 }
 
-const DEFAULTS: Settings = { my_riot_id: '', my_platform: 'euw1', locale: 'fr_FR', tags_negative: false };
+const DEFAULTS: Settings = { my_riot_id: '', my_platform: 'euw1', locale: 'fr_FR', tags_negative: false, watch_background: false };
 
 interface SettingsState {
   settings: Settings;
@@ -25,6 +26,7 @@ export function parseSettings(raw: Record<string, string>): Settings {
     my_platform: raw.my_platform ?? DEFAULTS.my_platform,
     locale: raw.locale ?? DEFAULTS.locale,
     tags_negative: raw.tags_negative === '1',
+    watch_background: raw.watch_background === '1',
   };
 }
 

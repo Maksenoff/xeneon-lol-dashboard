@@ -16,6 +16,8 @@ export interface CurrentGameParticipant {
   spell2Id?: number;
   bot?: boolean;
   profileIconId?: number;
+  /** Runes sélectionnées (format officiel Spectator-V5, non vérifié sur une vraie réponse). */
+  perks?: { perkIds: number[]; perkStyle: number; perkSubStyle: number };
 }
 
 export interface CurrentGameInfo {

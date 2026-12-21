@@ -117,6 +117,19 @@ function TagsSection() {
   );
 }
 
+function WatchSection() {
+  const { settings, set } = useSettings();
+  return (
+    <section className="card">
+      <h2>{t.settings.watchTitle}</h2>
+      <label className="row">
+        <input type="checkbox" style={{ minWidth: 0, height: 'auto' }} checked={settings.watch_background} onChange={(e) => void set('watch_background', e.target.checked)} />
+        <span>{t.settings.watchBackground}</span>
+      </label>
+    </section>
+  );
+}
+
 function CacheSection() {
   const [stats, setStats] = useState<{ entries: number; bytes: number } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -146,6 +159,7 @@ export function Settings() {
       <KeySection />
       <AccountSection />
       <TagsSection />
+      <WatchSection />
       <CacheSection />
     </div>
   );

@@ -32,3 +32,4 @@ export * from './analytics/lpCurve.js';
 export * from './sync/history.js';
 export * from './analytics/timeline.js';
 export * from './analytics/duels.js';
+export * from './analytics/liveStats.js';

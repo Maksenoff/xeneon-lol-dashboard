@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useRoute } from 'wouter';
+import { Link, useRoute } from 'wouter';
 import { isPlatform, parseRiotId, snapshotChanged, type Platform, type RankSnapshotRow } from '@xeneon/core';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -8,7 +8,7 @@ import { RankBadge } from '../components/RankBadge';
 import { Skeleton } from '../components/Skeleton';
 import { StatTile } from '../components/StatTile';
 import { Tabs } from '../components/Tabs';
-import { labels, t } from '../i18n/fr';
+import { labels, liveLabels, t } from '../i18n/fr';
 import { explainError } from '../platform/errors';
 import { addFavorite, addRecent, addSnapshot, listFavorites, listSnapshots, removeFavorite, type PlayerRef } from '../platform/db';
 import { riotClient } from '../platform/services';
@@ -124,6 +124,7 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
           <div className="row">
             {summoner && <StatTile label={t.profile.level(summoner.summonerLevel)} value={platform.toUpperCase()} />}
             {tracked && <span className="chip">{labels.tracked}</span>}
+            <Link className="nav__link" to={`/live/${platform}/${encodeURIComponent(`${account.gameName}#${account.tagLine}`)}`}>{liveLabels.title}</Link>
             {!isMine && <button onClick={() => void toggleFollow()}>{favorite ? labels.unfollow : labels.follow}</button>}
           </div>
         </div>

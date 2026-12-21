@@ -174,6 +174,13 @@ export const TAG_CATALOG: ReadonlyArray<TagDefinition> = [
   },
 ];
 
+/**
+ * Catalogue en deux ensembles : repères « neutres/positifs » (activés par défaut) et « négatifs »
+ * (ton `weak`, désactivés par défaut dans l'app desktop). Aucun repère ne vise à humilier un joueur.
+ */
+export const isNegativeTag = (tag: Pick<Tag | TagDefinition, 'tone'>): boolean => tag.tone === 'weak';
+export const NEGATIVE_TAG_IDS: ReadonlyArray<TagId> = TAG_CATALOG.filter(isNegativeTag).map((d) => d.id);
+
 /** Jusqu'à 6 repères par joueur, sur une ligne dédiée en bas de sa carte. */
 export const MAX_TAGS = 6;
 /** Nombre maximal de repères par famille (variété de la ligne). */
@@ -319,10 +326,12 @@ export function candidateTags(i: TagInput): Tag[] {
  * Les repères affichés : ordre de priorité du catalogue, au plus MAX_TAGS, et au plus
  * MAX_PER_CATEGORY par famille, pour garder une ligne variée et lisible.
  */
-export function computeTags(i: TagInput): Tag[] {
+export function computeTags(i: TagInput, opts: { includeNegative?: boolean } = {}): Tag[] {
+  const includeNegative = opts.includeNegative ?? true;
   const perCategory = new Map<TagCategory, number>();
   const out: Tag[] = [];
   for (const t of candidateTags(i)) {
+    if (!includeNegative && isNegativeTag(t)) continue;
     const n = perCategory.get(t.category) ?? 0;
     if (n >= MAX_PER_CATEGORY[t.category]) continue;
     perCategory.set(t.category, n + 1);

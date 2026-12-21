@@ -3,6 +3,7 @@ import { Link, Route, Router, Switch, useLocation } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import { t } from './i18n/fr';
 import { About } from './screens/About';
+import { Live } from './screens/Live';
 import { Match } from './screens/Match';
 import { Search } from './screens/Search';
 import { Settings } from './screens/Settings';
@@ -40,6 +41,7 @@ export function App() {
           <Switch>
             <Route path="/" component={Search} />
             <Route path="/summoner/:platform/:riotId" component={Summoner} />
+            <Route path="/live/:platform/:riotId" component={Live} />
             <Route path="/match/:platform/:matchId" component={Match} />
             <Route path="/settings" component={Settings} />
             <Route path="/about" component={About} />
