@@ -117,6 +117,24 @@ function TagsSection() {
   );
 }
 
+function StartupSection() {
+  const [on, setOn] = useState(false);
+  useEffect(() => void invoke<boolean>('autostart_get').then(setOn).catch(() => undefined), []);
+  async function toggle(next: boolean) {
+    await invoke('autostart_set', { enabled: next });
+    setOn(next);
+  }
+  return (
+    <section className="card">
+      <h2>{t.settings.startupTitle}</h2>
+      <label className="row">
+        <input type="checkbox" style={{ minWidth: 0, height: 'auto' }} checked={on} onChange={(e) => void toggle(e.target.checked)} />
+        <span>{t.settings.autostart}</span>
+      </label>
+    </section>
+  );
+}
+
 function WatchSection() {
   const { settings, set } = useSettings();
   return (
@@ -160,6 +178,7 @@ export function Settings() {
       <AccountSection />
       <TagsSection />
       <WatchSection />
+      <StartupSection />
       <CacheSection />
     </div>
   );

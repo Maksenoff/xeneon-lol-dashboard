@@ -1,6 +1,8 @@
 # Architecture — app desktop LoL
 
-Statut : **phase 1 terminée** (`packages/core` extrait). Ce document décrit la cible et les décisions.
+Statut : **phases 0 à 7 terminées**. Ce document décrit l'architecture réalisée et les décisions ; le §7 est l'historique du cadrage.
+
+Écarts avec le prompt initial : la comparaison est routée en `/compare/:pa/:ida/:pb/:idb` (le routage à hachage ne gère pas bien les paramètres de requête) ; les emblèmes officiels ne sont pas téléchargés (pastille par palier, voir `docs/ROADMAP.md`) ; la clé API n'a pas de repli chiffré si le coffre Windows est indisponible.
 
 Décisions validées (phase 0) : projets npm indépendants (pas de workspaces), SQLite via `rusqlite` et commandes
 Rust typées, timelines chargées à la demande, repères négatifs désactivés par défaut, emblèmes téléchargés à la
@@ -148,3 +150,15 @@ et `match_participants(match_id, puuid)` pour « historique contre un champion �
 
 Phases 1 à 7 comme dans le prompt initial, sur la branche `feat/desktop-app`, commits atomiques, 83 tests du
 backend verts à chaque étape.
+
+## 9. Mesures (build release, Windows 11, application vide, sans clé)
+
+| Budget | Cible | Mesuré |
+|---|---|---|
+| Installeur NSIS | < 15 Mo | **1,9 Mo** |
+| Démarrage à froid (fenêtre visible) | < 1,5 s | **≈ 0,3 s** |
+| RAM au repos, webview comprise | < 150 Mo | **≈ 151 Mo** de mémoire privée (7 processus) ; ≈ 358 Mo en « working set » cumulé, qui compte plusieurs fois les DLL partagées |
+| CPU au repos | aucun polling | 0 s sur 5 s |
+| Profil déjà en cache | < 300 ms | non mesuré en conditions réelles (nécessite une clé Riot) : tout vient de SQLite local, sans requête réseau |
+
+La RAM est à la limite du budget : une page de profil chargée coûtera davantage (liste, images).

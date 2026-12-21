@@ -2,6 +2,7 @@
 //! ci-dessous, qui appliquent la liste blanche réseau et injectent la clé API (stockée dans le coffre
 //! du système, jamais renvoyée au front).
 
+mod autostart;
 mod db;
 mod matches;
 mod players;
@@ -21,6 +22,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             http::http_request,
+            autostart::autostart_get,
+            autostart::autostart_set,
             secrets::key_set,
             secrets::key_clear,
             secrets::key_status,

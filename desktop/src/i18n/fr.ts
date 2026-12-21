@@ -49,6 +49,8 @@ export const t = {
     localeTitle: 'Langue des noms de champions',
     tagsTitle: 'Repères',
     tagsNegative: 'Afficher aussi les repères négatifs (Mauvais smite, Meurt souvent…)',
+    startupTitle: 'Démarrage',
+    autostart: 'Lancer l’application au démarrage de Windows',
     watchTitle: 'Partie en cours',
     watchBackground: 'Continuer la surveillance quand l’app est réduite ou masquée (désactivé par défaut)',
     cacheTitle: 'Cache',
