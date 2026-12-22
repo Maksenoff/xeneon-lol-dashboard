@@ -1,55 +1,65 @@
 /*
  * Design tokens : TOUTES les couleurs, tailles, rayons, espacements, ombres, courbes et durées.
  * Les composants n'ont aucun style « en dur » : le design se change ici.
- * Langage visuel « liquid glass » : surfaces translucides floutées, reflets internes, ombres douces.
+ * Refonte « nuit et or » : fond bleu nuit, panneaux pleins, filets dorés, texte ivoire. Aucun flou.
+ * Les noms de variables sont ceux d’avant (--glass…) : les écrans pas encore refaits suivent la nouvelle palette.
  */
 :root {
   color-scheme: dark;
 
   /* Fond */
-  --bg-0: #060a13;
-  --bg-1: #0b1221;
-  --orb-a: rgb(80 140 255 / 0.30);
-  --orb-b: rgb(150 100 255 / 0.22);
-  --orb-c: rgb(40 200 190 / 0.18);
+  --bg-0: #010a13;
+  --bg-1: #071624;
+  --orb-a: transparent;
+  --orb-b: transparent;
+  --orb-c: transparent;
 
   /* Texte */
-  --ink: #eef3ff;
-  --ink-2: #b4c0dc;
-  --ink-3: #7f8db0;
-  --ink-on-accent: #04101c;
+  --ink: #f0e6d2;
+  --ink-2: #cfd6da;
+  --ink-3: #a0adb5;
+  --ink-on-accent: #010a13;
 
   /* Accent (bleu hextech) et or */
-  --accent: #66cdff;
-  --accent-2: #8c86ff;
-  --accent-grad: linear-gradient(135deg, #7bd8ff 0%, #6aa4ff 55%, #8c86ff 100%);
-  --gold: #f2c879;
-  --gold-grad: linear-gradient(135deg, #ffe3a3 0%, #f2c879 50%, #d99a3d 100%);
+  --accent: #c8aa6e;
+  --accent-2: #e3c98a;
+  --accent-grad: #c8aa6e;
+  --gold: #e3c98a;
+  --gold-grad: linear-gradient(100deg, #c8973f, #fff1c6 45%, #dcae58);
 
   /* États */
-  --win: #43e0a0;
-  --loss: #ff6f82;
-  --warn: #ffbd5c;
-  --info: #7db1ff;
-  --win-soft: rgb(67 224 160 / 0.14);
-  --loss-soft: rgb(255 111 130 / 0.14);
+  --win: #62bdf0;
+  --loss: #ff7d86;
+  --warn: #f7dfa6;
+  --info: #a9d5f2;
+  --win-soft: rgb(98 189 240 / 0.16);
+  --loss-soft: rgb(255 125 134 / 0.16);
 
   /* Verre */
-  --glass: linear-gradient(145deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.035));
-  --glass-solid: rgb(20 28 48 / 0.72);
-  --glass-hover: linear-gradient(145deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.055));
-  --glass-border: rgb(255 255 255 / 0.13);
-  --glass-border-strong: rgb(255 255 255 / 0.26);
-  --glass-hi: rgb(255 255 255 / 0.28);
-  --glass-lo: rgb(0 0 0 / 0.28);
-  --glass-blur: blur(26px) saturate(170%);
-  --field-bg: rgb(5 9 18 / 0.45);
+  --glass: #071624;
+  --glass-solid: #0b2031;
+  --glass-hover: #0b1e2e;
+  --glass-border: rgb(200 170 110 / 0.26);
+  --glass-border-strong: rgb(200 170 110 / 0.62);
+  --glass-hi: transparent;
+  --glass-lo: transparent;
+  --glass-blur: none;
+  --field-bg: #04111d;
+
+  /* Refonte : ajouts */
+  --row: #071522;          /* ligne de liste */
+  --row-me: #101f29;       /* ma ligne */
+  --tab-on: #f0e6d2;       /* onglet actif, texte --bg-0 */
+  --good: #8fe0b4;         /* tag positif */
+  --player-a: #e3c98a;     /* comparaison, joueur A */
+  --player-b: #a9b4ff;     /* comparaison, joueur B */
+  --key-ok: #43e0a0;       /* pastille « Clé active » */
 
   /* Ombres */
   --shadow-1: 0 2px 8px rgb(0 0 0 / 0.25);
   --shadow-2: 0 10px 34px rgb(0 0 0 / 0.38);
   --shadow-3: 0 24px 64px rgb(0 0 0 / 0.5);
-  --glow-accent: 0 0 0 1px rgb(102 205 255 / 0.45), 0 0 28px rgb(102 205 255 / 0.28);
+  --glow-accent: 0 0 0 1px #f0d79a, 0 6px 16px rgb(0 0 0 / 0.6);
 
   /* Paliers */
   --tier-iron: #8b827d;
@@ -65,12 +75,12 @@
   --tier-unranked: #6b7694;
 
   /* Typographie */
-  --font-body: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  --fs-2xs: 0.68rem;
-  --fs-xs: 0.76rem;
-  --fs-sm: 0.86rem;
-  --fs-md: 0.95rem;
+  --font-body: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --fs-2xs: 0.8125rem;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 0.9375rem;
   --fs-lg: 1.15rem;
   --fs-xl: 1.5rem;
   --fs-2xl: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
@@ -109,7 +119,7 @@
   --icon-xl: 5.25rem;
 
   /* Mouvement */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
   --t-fast: 140ms;

@@ -51,11 +51,6 @@ export function App() {
 
   return (
     <Router hook={useHashLocation}>
-      <div className="ambient" aria-hidden>
-        <span className="ambient__orb ambient__orb--a" />
-        <span className="ambient__orb ambient__orb--b" />
-        <span className="ambient__orb ambient__orb--c" />
-      </div>
       <div className="app">
         <nav className="nav glass" aria-label="Navigation principale">
           <Link className="nav__brand" to="/"><LogoMark /><span className="nav__label">{t.appName}</span></Link>

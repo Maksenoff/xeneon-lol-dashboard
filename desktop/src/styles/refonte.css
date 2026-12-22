@@ -1,0 +1,71 @@
+/*
+ * Briques visuelles de la refonte : bandeau illustré, panneaux, métal doré, pastille d'onglet, carte de l'accueil.
+ * À importer APRÈS les autres feuilles dans main.tsx.
+ */
+body { font-size: 0.9375rem; line-height: 1.35; }
+.titre-ecran { margin: 0; font-size: 2.875rem; line-height: 1.05; font-weight: 760; font-stretch: 118%; letter-spacing: -0.025em; text-shadow: 0 2px 18px var(--bg-0); }
+.titre-bloc { margin: 0; font-size: 1.0625rem; font-weight: 700; font-stretch: 110%; }
+.panneau { background: var(--bg-1); border: 1px solid var(--glass-border); border-radius: 18px; padding: 18px 24px; }
+.illus { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* Bandeau : illustration à droite, fondue dans la nuit à gauche et en bas */
+.bandeau { position: absolute; inset: 0 0 auto; height: 470px; overflow: hidden; pointer-events: none; }
+.bandeau__image { position: absolute; inset: 0 0 0 auto; width: 76%; mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 26%, #000 48%); animation: bandeau-arrive 1.4s var(--ease-out) both; }
+.bandeau::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(1 10 19 / 0.78), rgb(1 10 19 / 0.10) 24%, rgb(1 10 19 / 0.10) 44%, rgb(1 10 19 / 0.80) 70%, var(--bg-0) 92%); }
+@keyframes bandeau-arrive { from { opacity: 0; transform: scale(1.06); } }
+
+/* Ligne illustrée (parties, joueurs) : l'image occupe le début de la ligne */
+.ligne { position: relative; overflow: hidden; border-radius: 14px; background: var(--row); border: 1px solid rgb(200 170 110 / 0.22); transition: background 0.2s, border-color 0.2s; }
+.ligne:hover { background: var(--glass-hover); border-color: var(--glass-border-strong); }
+.ligne--moi { background: var(--row-me); border-color: rgb(227 201 138 / 0.72); }
+.ligne__image { position: absolute; inset: 0 auto 0 0; width: 210px; overflow: hidden; mask-image: linear-gradient(90deg, #000 34%, transparent 96%); }
+.ligne__image--droite { inset: 0 0 0 auto; mask-image: linear-gradient(270deg, #000 34%, transparent 96%); }
+.ligne__image .illus { transition: transform 0.5s var(--ease-out); }
+.ligne:hover .ligne__image .illus { transform: scale(1.07); }
+.ligne__image--defaite .illus { filter: saturate(0.35) brightness(0.72); }
+.ligne__image--remake .illus { filter: saturate(0) brightness(0.6); }
+
+/* Partie à 90 et plus : contour en métal doré, reflet qui tourne, éclat, poussière d'or.
+   Structure : .or > (.ligne, puis .or__chaleur, .or__eclat, .or__poussiere > i × 6 dans la ligne) */
+.or { position: relative; overflow: hidden; isolation: isolate; padding: 1.5px; border-radius: 15.5px; background: linear-gradient(100deg, #8a6a30, #f3dfae 22%, #a8843f 48%, #f7e6b8 74%, #8a6a30); box-shadow: 0 0 0 1px rgb(1 10 19 / 0.6), 0 6px 30px rgb(214 170 84 / 0.24); transition: box-shadow 0.3s; }
+.or::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 1000px; height: 1000px; transform: translate(-50%, -50%); background: conic-gradient(transparent 0 38%, #fff9e6 47%, #fff 50%, #fff1c4 53%, transparent 62%); animation: or-tourne 5.5s linear infinite; animation-delay: var(--retard, 0s); }
+.or:hover { box-shadow: 0 0 0 1px rgb(1 10 19 / 0.6), 0 8px 40px rgb(232 190 100 / 0.42); }
+.or .ligne { background: #0d1b26; border-color: transparent; }
+.or__chaleur { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 180% at 100% 50%, rgb(226 142 38 / 0.36), transparent 64%), radial-gradient(46% 150% at 0 100%, rgb(226 142 38 / 0.22), transparent 70%), linear-gradient(180deg, rgb(255 214 140 / 0.10), transparent 34%); animation: or-respire 4.5s ease-in-out infinite; }
+.or__eclat { position: absolute; inset: 0 auto 0 0; width: 19%; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 240 200 / 0.20) 45%, rgb(255 250 232 / 0.34) 52%, transparent); animation: or-eclat 6.5s ease-in-out infinite; animation-delay: var(--retard, 0s); }
+.or__poussiere { position: absolute; inset: 0 0 0 auto; width: 190px; pointer-events: none; }
+.or__poussiere i { position: absolute; bottom: 4px; width: 3px; height: 3px; border-radius: 50%; background: #ffe9b0; box-shadow: 0 0 7px 2px rgb(255 205 110 / 0.75); animation: or-monte 3.6s ease-out infinite both; }
+.or__poussiere i:nth-child(1) { right: 12px; }
+.or__poussiere i:nth-child(2) { right: 34px; animation-delay: 0.9s; --x: -9px; }
+.or__poussiere i:nth-child(3) { right: 58px; animation-delay: 2.1s; }
+.or__poussiere i:nth-child(4) { right: 84px; animation-delay: 1.5s; --x: 10px; }
+.or__poussiere i:nth-child(5) { right: 118px; animation-delay: 2.8s; --x: -6px; }
+.or__poussiere i:nth-child(6) { right: 22px; animation-delay: 3.1s; }
+.or__score { color: transparent; background: linear-gradient(100deg, #d9a94e, #fff3cf 18%, #e6b95f 36%, #fffbe9 50%, #d9a94e 66%, #fff3cf 84%, #d9a94e) 0 0 / 200% 100%; background-clip: text; -webkit-background-clip: text; filter: drop-shadow(0 0 9px rgb(255 205 110 / 0.65)); animation: or-texte 5s linear infinite; }
+@keyframes or-tourne { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes or-eclat { 0%, 62% { transform: translateX(-130%) skewX(-18deg); } 88%, 100% { transform: translateX(560%) skewX(-18deg); } }
+@keyframes or-monte { 0% { opacity: 0; transform: translate(0, 8px) scale(0.5); } 22% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x, 6px), -74px) scale(1); } }
+@keyframes or-texte { to { background-position: -200% 0; } }
+@keyframes or-respire { 50% { opacity: 0.55; } }
+
+/* Distinctions d'une partie */
+.badge-mvp, .badge-ace { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 0.875rem; font-weight: 800; }
+.badge-mvp { color: #1b1204; background: var(--gold-grad); box-shadow: 0 0 18px rgb(255 205 110 / 0.45); }
+.badge-ace { color: #0b1620; background: linear-gradient(100deg, #8fa3b5, #f2f7fb 45%, #a9bccb); box-shadow: 0 0 14px rgb(190 215 240 / 0.3); }
+
+/* Onglets : même composant Tabs.tsx, nouvelle pastille */
+.tabs { background: var(--bg-1); border: 1px solid rgb(200 170 110 / 0.30); border-radius: 14px; padding: 4px; box-shadow: none; }
+.tabs__indicator { border-radius: 10px; background: var(--tab-on); box-shadow: 0 2px 14px rgb(240 215 154 / 0.22); }
+.tabs__tab { height: 44px; border-radius: 10px; color: #cdbe91; font-weight: 600; }
+.tabs__tab[aria-selected='true'] { color: var(--bg-0); }
+
+/* Accueil : carte de la Faille */
+.carte { position: absolute; inset: 0; overflow: hidden; background: var(--bg-0); }
+.carte__image { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+.carte__toile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.carte__voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(1 10 19 / 0.6), rgb(1 10 19 / 0) 13%, rgb(1 10 19 / 0) 64%, rgb(1 10 19 / 0.78) 76%, rgb(1 10 19 / 0.95)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeau__image, .or::before, .or__chaleur, .or__score { animation: none; }
+  .or__eclat, .or__poussiere { display: none; }
+}

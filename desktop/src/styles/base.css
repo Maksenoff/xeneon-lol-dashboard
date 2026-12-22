@@ -42,16 +42,6 @@ button, input, select { font: inherit; color: inherit; }
 .nowrap { white-space: nowrap; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
-/* ── Fond ambiant ── */
-.ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(120% 90% at 50% -10%, var(--bg-1), var(--bg-0)); }
-.ambient__orb { position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; will-change: transform; }
-.ambient__orb--a { top: -22vmax; left: -14vmax; background: radial-gradient(closest-side, var(--orb-a), transparent); animation: drift-a 38s var(--ease-inout) infinite alternate; }
-.ambient__orb--b { top: 10vmax; right: -24vmax; background: radial-gradient(closest-side, var(--orb-b), transparent); animation: drift-b 46s var(--ease-inout) infinite alternate; }
-.ambient__orb--c { bottom: -30vmax; left: 18vmax; background: radial-gradient(closest-side, var(--orb-c), transparent); animation: drift-c 52s var(--ease-inout) infinite alternate; }
-@keyframes drift-a { to { transform: translate3d(9vmax, 7vmax, 0) scale(1.08); } }
-@keyframes drift-b { to { transform: translate3d(-10vmax, 9vmax, 0) scale(0.94); } }
-@keyframes drift-c { to { transform: translate3d(8vmax, -8vmax, 0) scale(1.1); } }
-
 /* ── Structure ── */
 .app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
 .main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: var(--s-4) var(--page-pad) var(--s-7); scroll-behavior: smooth; }

@@ -37,6 +37,8 @@ describe('DataDragon', () => {
     expect(dd.imageUrls.item(3031)).toContain('/img/item/3031.png');
     expect(dd.imageUrls.rune(8005)).toBe('https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/PressTheAttack/PressTheAttack.png');
     expect(dd.imageUrls.splash('Vayne', 25)).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Vayne_25.jpg');
+    expect(dd.imageUrls.centered('Vayne')).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Vayne_0.jpg');
+    expect(dd.imageUrls.centered('../x')).toBeNull();
     expect(dd.imageUrls.splash('../x', 0)).toBeNull();
     expect(dd.imageUrls.splash('Vayne', 1000)).toBeNull();
   });

@@ -176,6 +176,9 @@ export class DataDragon {
     /** Illustration verticale (carte de sélection), version-indépendante. */
     loading: (championKey: string, skinNum = 0): string | null =>
       SAFE_KEY.test(championKey) && Number.isInteger(skinNum) && skinNum >= 0 && skinNum <= 999 ? `${DDRAGON_ORIGIN}/cdn/img/champion/loading/${championKey}_${skinNum}.jpg` : null,
+    /** Illustration 16:9 cadrée sur le champion (bandeaux, lignes, duels). Version-indépendante. */
+    centered: (championKey: string, skinNum = 0): string | null =>
+      SAFE_KEY.test(championKey) && Number.isInteger(skinNum) && skinNum >= 0 && skinNum <= 999 ? `${DDRAGON_ORIGIN}/cdn/img/champion/centered/${championKey}_${skinNum}.jpg` : null,
     /** Splash art plein format (ex. Vayne_25.jpg = Vayne Sentinelle). Version-indépendant. */
     splash: (championKey: string, skinNum: number): string | null =>
       SAFE_KEY.test(championKey) && Number.isInteger(skinNum) && skinNum >= 0 && skinNum <= 999

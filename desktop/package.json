@@ -11,6 +11,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@xeneon/core": "file:../packages/core",
     "react": "^19.3.1",
