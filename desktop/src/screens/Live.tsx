@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useRoute } from 'wouter';
 import {
-  Priority, absoluteLp, computeTags, estimateRoles, formatPoints, getAccountByRiotId, getLeagueEntries, getMasteryByChampion, isPlatform, parseRiotId, queueLabel,
+  Priority, absoluteLp, computePlayerTags, computeTags, estimateRoles, formatPoints, getAccountByRiotId, getLeagueEntries, getMasteryByChampion, isPlatform, parseRiotId, queueLabel,
   rankFromAbsolute, rankLabel, recentStats, regionOf, roleOrder, syncHistory,
   type CurrentGameInfo, type CurrentGameParticipant, type DataDragon, type GameRow, type LeagueEntryDto, type Platform, type RiotId,
 } from '@xeneon/core';
@@ -20,6 +20,7 @@ import { ChampionIcon, RuneIcon, SpellIcon } from '../ui/GameIcons';
 import { Icon } from '../ui/Icon';
 import { RankEmblem } from '../ui/RankEmblem';
 import { RoleIcon } from '../ui/RoleIcon';
+import { Tag, type TagLevelUi } from '../ui/Tag';
 import { Tooltip } from '../ui/Tooltip';
 
 function safeDecode(s: string): string {
@@ -268,6 +269,13 @@ function PlayerCard({ index, platform, p, role, dragon, rows, myPuuid, showVsMe,
     [puuid, p.bot, champName, rank, mastery, recent, role, negative],
   );
 
+  // Repères de CONTEXTE (champion, rang) du catalogue d'origine, sans ceux que les tags de performance couvrent déjà.
+  const contextTags = useMemo(
+    () => tags.filter((tg) => !['in_form', 'struggling', 'win_streak', 'loss_streak', 'death_prone', 'teamfighter', 'duelist'].includes(tg.id)),
+    [tags],
+  );
+  const perfTags = useMemo(() => (rows ? computePlayerTags(rows) : []), [rows]);
+  const TONE: Record<string, TagLevelUi> = { elite: 'elite', strong: 'good', weak: 'bad', info: 'info' };
   const [name, tag] = (p.riotId ?? '').split('#');
   const champRows = rows?.filter((r) => r.championId === p.championId && !r.remake) ?? [];
   const champWr = champRows.length ? champRows.filter((r) => r.win).length / champRows.length : null;
@@ -318,13 +326,10 @@ function PlayerCard({ index, platform, p, role, dragon, rows, myPuuid, showVsMe,
             </div>
           )}
 
-          {tags.length > 0 && (
-            <div className="pcard__tags">
-              {tags.map((tg) => (
-                <Tooltip key={tg.id} content={<><div className="tt__title">{tg.title}</div><div className="tt__body">{tg.explain}</div><div className="tt__sub" style={{ marginTop: 6 }}>{tg.hint}</div></>}>
-                  <span className={`chip chip--${tg.tone}`}>{tg.label}</span>
-                </Tooltip>
-              ))}
+          {(perfTags.length > 0 || contextTags.length > 0) && (
+            <div className="tags">
+              {perfTags.slice(0, 6).map((tg) => <Tag key={tg.id} label={tg.label} level={tg.level} hint={tg.hint} explain={tg.explain} />)}
+              {contextTags.slice(0, 4).map((tg) => <Tag key={tg.id} label={tg.label} level={TONE[tg.tone] ?? 'info'} title={tg.title} hint={tg.hint} explain={tg.explain} />)}
             </div>
           )}
 

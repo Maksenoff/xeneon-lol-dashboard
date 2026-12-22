@@ -7,10 +7,11 @@ import { explainError } from '../platform/errors';
 import { tauriTransport } from '../platform/tauriTransport';
 import { useSettings } from '../store/settings';
 import { Icon, type IconName } from '../ui/Icon';
+import { Select } from '../ui/Select';
 import { Toggle } from '../ui/Toggle';
 
 type Msg = { kind: 'ok' | 'error' | 'info'; text: string } | null;
-const LOCALES = [['fr_FR', 'Français'], ['en_US', 'English'], ['es_ES', 'Español'], ['de_DE', 'Deutsch'], ['it_IT', 'Italiano'], ['pt_BR', 'Português']];
+const LOCALES: Array<[string, string]> = [['fr_FR', 'Français'], ['en_US', 'English'], ['es_ES', 'Español'], ['de_DE', 'Deutsch'], ['it_IT', 'Italiano'], ['pt_BR', 'Português']];
 
 function Section({ icon, title, children, index }: { icon: IconName; title: string; children: React.ReactNode; index: number }) {
   return (
@@ -114,9 +115,7 @@ function AccountSection() {
         </div>
         <div className="field">
           <label className="field__label" htmlFor="locale">{t.settings.localeTitle}</label>
-          <select id="locale" className="select" value={settings.locale} onChange={(e) => void set('locale', e.target.value)}>
-            {LOCALES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          <Select value={settings.locale} options={LOCALES.map(([id, name]) => ({ value: id, label: name }))} onChange={(v) => void set('locale', v)} label={t.settings.localeTitle} />
         </div>
       </div>
       <Notice msg={msg} />

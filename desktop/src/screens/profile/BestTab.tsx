@@ -4,6 +4,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { MatchRow } from '../../components/MatchRow';
 import { labels } from '../../i18n/fr';
 import { Icon } from '../../ui/Icon';
+import { ROW_H } from './OverviewTab';
 
 export function BestTab({ rows, dragon, platform }: { rows: GameRow[]; dragon: DataDragon; platform: string }) {
   const scored = useMemo(() => scoreGames(rows), [rows]);
@@ -17,11 +18,11 @@ export function BestTab({ rows, dragon, platform }: { rows: GameRow[]; dragon: D
         <summary>{labels.best.formulaTitle}</summary>
         <p className="muted small">{SCORE_FORMULA}</p>
       </details>
-      <div className="stack">
+      <div className="stack" style={{ gap: 8 }}>
         {top.map(({ row, score }, i) => (
-          <div key={row.matchId} className="reveal best-row" style={{ '--i': Math.min(i, 10) } as React.CSSProperties}>
+          <div key={row.matchId} className="reveal best-row" style={{ '--i': Math.min(i, 10), height: ROW_H } as React.CSSProperties}>
             <span className="best-row__rank">{i + 1}</span>
-            <div className="grow"><MatchRow row={row} dragon={dragon} now={now} score={score} scoreHint={SCORE_FORMULA} href={`/match/${platform}/${row.matchId}`} /></div>
+            <div className="grow" style={{ height: '100%' }}><MatchRow row={row} dragon={dragon} now={now} score={score} scoreHint={SCORE_FORMULA} href={`/match/${platform}/${row.matchId}`} /></div>
           </div>
         ))}
       </div>

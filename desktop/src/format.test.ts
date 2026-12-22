@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatKda, pct, timeAgo } from './format';
+import { formatDuration, formatKda, formatPts, pct, timeAgo } from './format';
 
 describe('format', () => {
   it('durée, KDA et pourcentage', () => {
@@ -14,5 +14,13 @@ describe('format', () => {
     expect(timeAgo(now - 5 * 60_000, now)).toBe('il y a 5 min');
     expect(timeAgo(now - 3 * 3600_000, now)).toBe('il y a 3 h');
     expect(timeAgo(now - 49 * 3600_000, now)).toBe('il y a 2 j');
+  });
+  it('points de maîtrise : K et M', () => {
+    expect(formatPts(251_562)).toBe('251 K');
+    expect(formatPts(1_532_699)).toBe('1,5 M');
+    expect(formatPts(2_000_000)).toBe('2 M');
+    expect(formatPts(1_970_889)).toBe('1,9 M');
+    expect(formatPts(4_800)).toBe('4,8 K');
+    expect(formatPts(850)).toBe('850');
   });
 });

@@ -138,3 +138,62 @@ export function recentForm(rows: readonly GameRow[]): RecentForm {
   const o = bucket(games.length, games.filter((g) => g.win).length, RECENT_WINDOW * 2);
   return { recent: r, overall: o, delta: r.enough && o.enough && r.winrate !== null && o.winrate !== null ? r.winrate - o.winrate : null };
 }
+
+// ───────── Créneaux horaires lisibles ─────────
+
+/** Tranches de la journée (heure locale). */
+export const TIME_BANDS = [
+  { id: 'night', label: 'Nuit', hours: '0 h – 6 h', from: 0, to: 6 },
+  { id: 'morning', label: 'Matin', hours: '6 h – 12 h', from: 6, to: 12 },
+  { id: 'afternoon', label: 'Après-midi', hours: '12 h – 18 h', from: 12, to: 18 },
+  { id: 'evening', label: 'Soir', hours: '18 h – 24 h', from: 18, to: 24 },
+] as const;
+export const DAY_LABELS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
+/** Parties minimum pour désigner un meilleur / pire créneau. */
+export const MIN_SLOT_SAMPLE = 5;
+
+/** Grille jour (lundi = 0) × tranche : nombre de parties et winrate. */
+export function bandHeatmap(rows: readonly GameRow[]): Bucket[][] {
+  const grid = Array.from({ length: 7 }, () => TIME_BANDS.map(() => ({ games: 0, wins: 0 })));
+  for (const r of valid(rows)) {
+    const d = new Date(r.gameStart);
+    const band = TIME_BANDS.findIndex((b) => d.getHours() >= b.from && d.getHours() < b.to);
+    const cell = grid[(d.getDay() + 6) % 7]![band]!;
+    cell.games++;
+    if (r.win) cell.wins++;
+  }
+  return grid.map((line) => line.map((c) => bucket(c.games, c.wins, MIN_SLOT_SAMPLE)));
+}
+
+export interface Slot {
+  day: number;
+  band: number;
+  bucket: Bucket;
+}
+
+/** Meilleur et pire créneau parmi ceux qui ont assez de parties (null si aucun). */
+export function bestWorstSlots(grid: Bucket[][]): { best: Slot | null; worst: Slot | null } {
+  const slots: Slot[] = [];
+  grid.forEach((line, day) => line.forEach((b, band) => b.enough && b.winrate !== null && slots.push({ day, band, bucket: b })));
+  if (slots.length < 2) return { best: null, worst: null };
+  const sorted = [...slots].sort((a, b) => b.bucket.winrate! - a.bucket.winrate! || b.bucket.games - a.bucket.games);
+  return { best: sorted[0]!, worst: sorted[sorted.length - 1]! };
+}
+
+/** Nombre de parties par jour de la semaine (lundi = 0), avec winrate. */
+export function weekdayBuckets(rows: readonly GameRow[]): Bucket[] {
+  const days = Array.from({ length: 7 }, () => ({ games: 0, wins: 0 }));
+  for (const r of valid(rows)) {
+    const d = days[(new Date(r.gameStart).getDay() + 6) % 7]!;
+    d.games++;
+    if (r.win) d.wins++;
+  }
+  return days.map((d) => bucket(d.games, d.wins, MIN_CELL_SAMPLE * 2));
+}
+
+/** Parties par heure (0..23). */
+export function hourHistogram(rows: readonly GameRow[]): number[] {
+  const h = Array.from({ length: 24 }, () => 0);
+  for (const r of valid(rows)) h[new Date(r.gameStart).getHours()]!++;
+  return h;
+}

@@ -36,3 +36,6 @@ export * from './analytics/liveStats.js';
 export * from './analytics/compare.js';
 export * from './ddragon/html.js';
 export * from './analytics/matchScore.js';
+export * from './analytics/playerTags.js';
+export * from './analytics/lpReconstruct.js';
+export * from './sync/ranked.js';

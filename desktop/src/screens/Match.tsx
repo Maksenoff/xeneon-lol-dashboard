@@ -7,7 +7,7 @@ import {
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LineChart } from '../components/LineChart';
-import { scoreTone } from '../components/MatchRow';
+import { ChartCard } from '../components/ChartCard';
 import { Skeleton } from '../components/Skeleton';
 import { formatDuration, formatKda, oneDecimal, pct } from '../format';
 import { labels, matchLabels as L, t } from '../i18n/fr';
@@ -23,6 +23,8 @@ import { ChampionIcon, ItemIcon, RuneIcon, SpellIcon } from '../ui/GameIcons';
 import { Icon } from '../ui/Icon';
 import { RankEmblem } from '../ui/RankEmblem';
 import { RoleIcon } from '../ui/RoleIcon';
+import { ScoreBadge } from '../ui/ScoreBadge';
+import { Select } from '../ui/Select';
 import { Tooltip } from '../ui/Tooltip';
 
 const deps: MatchDeps = { client: riotClient, getRaw: getMatchRaw, save: matchStore.saveMatch, getCompact: getCompactTimeline, saveCompact: saveCompactTimeline };
@@ -211,12 +213,10 @@ function TeamBlock({ team, index, rows, dragon, match, ranks, scores, maxDamage,
             </div>
             <div className="prow__scorecell">
               {sc && (
-                <Tooltip content={MATCH_SCORE_FORMULA}>
-                  <span className="prow__score">
-                    {sc.badge && <span className={`chip chip--${sc.badge === 'MVP' ? 'mvp' : 'ace'}`}>{sc.badge}</span>}
-                    <span className={`score score--sm score--${scoreTone(sc.score)}`}>{Math.round(sc.score)}</span>
-                  </span>
-                </Tooltip>
+                <span className="prow__score">
+                  {sc.badge && <span className={`chip chip--${sc.badge === 'MVP' ? 'mvp' : 'ace'}`}>{sc.badge}</span>}
+                  <ScoreBadge score={sc.score} small hint={MATCH_SCORE_FORMULA} />
+                </span>
               )}
             </div>
             <div className="prow__rank">
@@ -262,35 +262,57 @@ function fmtStat(id: string, v: number | null): string {
   return oneDecimal(v);
 }
 
+/** Une statistique d'un duel : valeurs aux extrémités, barres symétriques au centre (la meilleure est mise en avant). */
+function DuelStatRow({ id, a, b }: { id: keyof typeof L.duelStats; a: number | null; b: number | null }) {
+  const max = Math.max(a ?? 0, b ?? 0, 1e-9);
+  const lead = a !== null && b !== null && a !== b ? (a > b ? 'a' : 'b') : null;
+  return (
+    <div className="dstat">
+      <span className={`dstat__v${lead === 'a' ? ' dstat__v--lead' : ''}`}>{fmtStat(id, a)}</span>
+      <div className="dstat__mid">
+        <span className="dstat__label">{L.duelStats[id]}</span>
+        <div className="dstat__bars">
+          <div className="dstat__half dstat__half--a"><span className={lead === 'a' ? 'is-lead' : ''} style={{ width: `${((a ?? 0) / max) * 100}%` }} /></div>
+          <div className="dstat__half dstat__half--b"><span className={lead === 'b' ? 'is-lead' : ''} style={{ width: `${((b ?? 0) / max) * 100}%` }} /></div>
+        </div>
+      </div>
+      <span className={`dstat__v dstat__v--r${lead === 'b' ? ' dstat__v--lead' : ''}`}>{fmtStat(id, b)}</span>
+    </div>
+  );
+}
+
+function DuelPlayer({ r, dragon, right }: { r: GameRow; dragon: DataDragon; right?: boolean }) {
+  return (
+    <div className={`duelp${right ? ' duelp--right' : ''}`}>
+      <ChampionIcon dragon={dragon} championId={r.championId} name={r.championName} size={56} level={r.champLevel} />
+      <div className="duelp__txt">
+        <div className="truncate"><strong>{playerName(r)}</strong></div>
+        <div className="xs muted truncate">{dragon.championName(r.championId) ?? r.championName}</div>
+        <div className="xs"><b>{r.kills}</b>/<b className="loss-text">{r.deaths}</b>/<b>{r.assists}</b></div>
+      </div>
+    </div>
+  );
+}
+
 function Duels({ rows, dragon }: { rows: GameRow[]; dragon: DataDragon }) {
   const duels = useMemo(() => laneDuels(rows), [rows]);
   if (duels.length === 0) return null;
   return (
-    <section className="glass card reveal">
+    <section className="reveal">
       <h2 className="section-title"><Icon name="swords" size={18} />{L.duels}</h2>
       <div className="duels">
         {duels.map((d, i) => (
-          <div key={d.position} className="duel reveal" style={{ '--i': i } as React.CSSProperties}>
-            <div className="duel__side">
-              <ChampionIcon dragon={dragon} championId={d.a.championId} name={d.a.championName} size={44} />
-              <div className="truncate"><strong>{playerName(d.a)}</strong><div className="xs muted">{dragon.championName(d.a.championId)}</div></div>
+          <article key={d.position} className="duel glass-lite reveal" style={{ '--i': i } as React.CSSProperties}>
+            <header className="duel__role"><RoleIcon role={d.position} size={20} />{labels.roles[d.position]}</header>
+            <div className="duel__players">
+              <DuelPlayer r={d.a} dragon={dragon} />
+              <span className="duel__vs">VS</span>
+              <DuelPlayer r={d.b} dragon={dragon} right />
             </div>
             <div className="duel__stats">
-              <div className="duel__role"><RoleIcon role={d.position} size={18} />{labels.roles[d.position]}</div>
-              {d.stats.map((s) => {
-                const better = s.a !== null && s.b !== null && s.a !== s.b ? (s.a > s.b ? 'a' : 'b') : null;
-                return (
-                  <div key={s.id} className={`duel__stat${better ? ` duel__stat--${better}` : ''}`}>
-                    <span>{fmtStat(s.id, s.a)}</span><span className="faint">{L.duelStats[s.id]}</span><span>{fmtStat(s.id, s.b)}</span>
-                  </div>
-                );
-              })}
+              {d.stats.map((s) => <DuelStatRow key={s.id} id={s.id} a={s.a} b={s.b} />)}
             </div>
-            <div className="duel__side duel__side--right">
-              <div className="truncate"><strong>{playerName(d.b)}</strong><div className="xs muted">{dragon.championName(d.b.championId)}</div></div>
-              <ChampionIcon dragon={dragon} championId={d.b.championId} name={d.b.championName} size={44} />
-            </div>
-          </div>
+          </article>
         ))}
       </div>
     </section>
@@ -321,32 +343,54 @@ function TimelineView({ compact, rows, dragon }: { compact: CompactTimeline; row
   const build = compact.builds[player];
   const max = Math.max(compact.durationMs, 1);
   const objs = compact.objectives.filter((o) => o.kind !== 'tower');
+  const playerOptions = rows.map((r, i) => ({
+    value: String(i + 1),
+    label: `${playerName(r)} — ${dragon.championName(r.championId) ?? r.championName}`,
+    icon: dragon.imageUrls.champion(r.championId) ? <img className="sel__img" src={dragon.imageUrls.champion(r.championId)!} alt="" width={20} height={20} /> : undefined,
+  }));
 
   return (
     <div className="stack" style={{ gap: 'var(--s-5)' }}>
-      <div>
-        <h3>{L.goldDiff}</h3>
-        <LineChart zeroLine points={minutes(compact.goldDiff)} yLabel={signed} xFormat={(x) => `${x} min`} tipFormat={(p) => `${p.x} min · ${signed(p.y)} or`} />
-      </div>
-      <div>
-        <h3>{L.csDiff}</h3>
-        <LineChart zeroLine points={minutes(compact.csDiff)} yLabel={signed} xFormat={(x) => `${x} min`} tipFormat={(p) => `${p.x} min · ${signed(p.y)} CS`} />
+      <div className="grid-2">
+        <ChartCard title={L.goldDiff} subtitle="Positif : l’équipe bleue mène.">
+          {(big) => <LineChart compact={!big} zeroLine points={minutes(compact.goldDiff)} yLabel={signed} xFormat={(x) => `${x} min`} tipFormat={(p) => `${p.x} min · ${signed(p.y)} or`} />}
+        </ChartCard>
+        <ChartCard title={L.csDiff} subtitle="Positif : l’équipe bleue mène.">
+          {(big) => <LineChart compact={!big} zeroLine points={minutes(compact.csDiff)} yLabel={signed} xFormat={(x) => `${x} min`} tipFormat={(p) => `${p.x} min · ${signed(p.y)} CS`} />}
+        </ChartCard>
       </div>
 
-      <div>
-        <h3>{L.lanes}</h3>
-        <div className="table-scroll">
-          <table className="table">
-            <thead><tr><th /><th className="num">Or 10 min</th><th className="num">CS 10 min</th><th className="num">Or 15 min</th><th className="num">CS 15 min</th></tr></thead>
-            <tbody>
-              {compact.duels.map((d) => (
-                <tr key={d.position}>
-                  <td><span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><RoleIcon role={d.position} size={18} /><span className="xs muted">{playerName(rows[d.blue - 1])} vs {playerName(rows[d.red - 1])}</span></span></td>
-                  {[d.goldDiff10, d.csDiff10, d.goldDiff15, d.csDiff15].map((v, i) => <td key={i} className={`num ${v === null ? '' : v >= 0 ? 'win-text' : 'loss-text'}`}>{signed(v)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="grid-2 grid-2--wide-left">
+        <div>
+          <h3>{L.lanes}</h3>
+          <div className="lanes">
+            {compact.duels.map((d) => (
+              <div key={d.position} className="lane">
+                <div className="lane__who"><RoleIcon role={d.position} size={20} /><span className="truncate xs muted">{playerName(rows[d.blue - 1])} <span className="faint">vs</span> {playerName(rows[d.red - 1])}</span></div>
+                <div className="lane__vals">
+                  {([['Or 10′', d.goldDiff10], ['CS 10′', d.csDiff10], ['Or 15′', d.goldDiff15], ['CS 15′', d.csDiff15]] as Array<[string, number | null]>).map(([l, v]) => (
+                    <div key={l} className="lane__val"><span className="xs faint">{l}</span><b className={v === null ? 'faint' : v >= 0 ? 'win-text' : 'loss-text'}>{signed(v)}</b></div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <h3>{L.keyPoints}</h3>
+          <ol className="keypoints">
+            {compact.keyPoints.map((k, i) => (
+              <li key={i} className="keypoint"><span className="keypoint__icon"><Icon name={KEYPOINT_ICON[k.id]} size={15} /></span><strong className="keypoint__time">{mmss(k.t)}</strong><span>{keyPointText(k, rows, compact)}</span></li>
+            ))}
+          </ol>
+          <details className="formula">
+            <summary className="small muted">{L.rules}</summary>
+            <ul className="muted small">
+              {Object.entries(KEY_POINT_RULES).map(([id, rule]) => <li key={id}>{rule}</li>)}
+              <li>Remontada : l’équipe gagnante a été menée d’au moins 3 000 or à un moment de la partie.</li>
+            </ul>
+          </details>
         </div>
       </div>
 
@@ -364,35 +408,17 @@ function TimelineView({ compact, rows, dragon }: { compact: CompactTimeline; row
       </div>
 
       <div>
-        <h3>{L.keyPoints}</h3>
-        <ol className="keypoints">
-          {compact.keyPoints.map((k, i) => (
-            <li key={i} className="keypoint"><span className="keypoint__icon"><Icon name={KEYPOINT_ICON[k.id]} size={15} /></span><strong className="keypoint__time">{mmss(k.t)}</strong><span>{keyPointText(k, rows, compact)}</span></li>
-          ))}
-        </ol>
-        <details className="formula">
-          <summary className="small muted">{L.rules}</summary>
-          <ul className="muted small">
-            {Object.entries(KEY_POINT_RULES).map(([id, rule]) => <li key={id}>{rule}</li>)}
-            <li>Remontada : l’équipe gagnante a été menée d’au moins 3 000 or à un moment de la partie.</li>
-          </ul>
-        </details>
-      </div>
-
-      <div>
         <h3>{L.builds}</h3>
-        <select className="select" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label={L.builds}>
-          {rows.map((r, i) => <option key={r.puuid} value={String(i + 1)}>{playerName(r)} — {dragon.championName(r.championId) ?? r.championName}</option>)}
-        </select>
+        <Select value={player} options={playerOptions} onChange={setPlayer} label={L.builds} minWidth={320} />
         {build ? (
-          <div className="stack" style={{ marginTop: 'var(--s-3)' }}>
+          <div className="stack" style={{ marginTop: 'var(--s-4)' }}>
             <div className="skills">
               {build.skills.map((s, i) => <span key={i} className={`skill skill--${s}`} title={`Niveau ${i + 1}`}>{L.skillSlots[s]}</span>)}
               {build.skills.length === 0 && <span className="muted">–</span>}
             </div>
-            <div className="row" style={{ gap: 6 }}>
+            <div className="builds">
               {build.items.map((it, i) => (
-                <div key={i} className="buy"><ItemIcon dragon={dragon} itemId={it.itemId} size={34} /><span className="xs faint">{mmss(it.t)}</span></div>
+                <div key={i} className="buy"><ItemIcon dragon={dragon} itemId={it.itemId} size={38} /><span className="xs faint">{mmss(it.t)}</span></div>
               ))}
             </div>
           </div>

@@ -6,14 +6,15 @@
  * or par minute, vision par minute), on compare le joueur à la MOYENNE DES 10 JOUEURS de la partie :
  *     r = borné( x / moyenne − 1 , −1 , +1 )
  * Poids : KDA 30 %, dégâts 25 %, participation 20 %, or 15 %, vision 10 %. Un indicateur absent est ignoré.
- *     score = 50 + 50 × Σ(poids × r) / Σ(poids)  → 0..100, 50 = joueur moyen de la partie.
+ *     score = courbe en S de Σ(poids × r) / Σ(poids)  → 0..100, joueur moyen de la partie ≈ 61 (voir `scoreCurve`).
  * Les rôles n'étant pas équivalents (le support n'a pas les dégâts du carry), le score sert à départager
  * les joueurs d'une même équipe, pas à comparer deux rôles dans l'absolu.
  */
+import { scoreCurve } from './performance.js';
 import { kdaRatio, minutes, type GameRow } from './rows.js';
 
 export const MATCH_SCORE_FORMULA =
-  'Score 0–100 comparé aux 10 joueurs de la partie (50 = joueur moyen). Poids : KDA 30 %, part des dégâts 25 %, participation aux kills 20 %, or/min 15 %, vision/min 10 %. MVP = meilleur score de l’équipe gagnante, ACE = meilleur de l’équipe perdante.';
+  'Score 0–100 comparé aux 10 joueurs de la partie (joueur moyen ≈ 61). Poids : KDA 30 %, part des dégâts 25 %, participation aux kills 20 %, or/min 15 %, vision/min 10 %. MVP = meilleur score de l’équipe gagnante, ACE = meilleur de l’équipe perdante.';
 
 const WEIGHTS = { kda: 0.3, damageShare: 0.25, killParticipation: 0.2, goldPerMin: 0.15, visionPerMin: 0.1 } as const;
 type Metric = keyof typeof WEIGHTS;
@@ -50,7 +51,7 @@ export function matchScores(rows: readonly GameRow[]): PlayerMatchScore[] {
       sum += WEIGHTS[m] * clamp(x / mu - 1);
       weights += WEIGHTS[m];
     }
-    return { puuid: row.puuid, score: weights ? Math.round((50 + (50 * sum) / weights) * 10) / 10 : 50, badge: null as 'MVP' | 'ACE' | null };
+    return { puuid: row.puuid, score: weights ? scoreCurve(sum / weights) : 61, badge: null as 'MVP' | 'ACE' | null };
   });
   // Remakes : aucun badge.
   if (rows.some((r) => r.remake)) return scores;

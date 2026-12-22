@@ -3,8 +3,10 @@
  *
  * Pour chaque indicateur m (valeur x, moyenne personnelle μ sur ses autres parties) :
  *     r_m = borné( x / μ − 1 , −1 , +1 )
- * Le résultat vaut r = +1 (victoire) ou −1 (défaite).
- *     score = 50 + 50 × Σ(poids_m × r_m) / Σ(poids_m)         → 0..100, 50 = partie « moyenne »
+ * Le résultat vaut r = +1 (victoire) ou −1 (défaite). Avec s = Σ(poids_m × r_m) / Σ(poids_m) ∈ [−1, +1] :
+ *     score = 100 / (1 + e^(−4,5 × (s + 0,1)))
+ * Cette courbe en S garde le 0–100 lisible : une partie moyenne vaut ≈ 61, une victoire moyenne ≈ 75,
+ * une défaite moyenne ≈ 44 ; il faut dominer ses propres moyennes ET gagner pour dépasser 90.
  *
  * Poids : KDA 25 %, dégâts (part de l'équipe) 20 %, participation aux kills 15 %,
  *         CS/min 15 %, résultat 15 %, vision/min 10 %.
@@ -25,9 +27,31 @@ type Metric = keyof typeof WEIGHTS;
 
 /** Texte affiché en infobulle dans l'interface. */
 export const SCORE_FORMULA =
-  "Score 0–100 comparé à TES moyennes (50 = partie moyenne). Pour chaque indicateur : écart relatif à ta moyenne, borné à ±100 %. " +
+  "Score 0–100 comparé à TES moyennes : une partie moyenne vaut ≈ 61, une victoire moyenne ≈ 75, une défaite moyenne ≈ 44. " +
   "Poids : KDA 25 %, part des dégâts 20 %, participation aux kills 15 %, CS/min 15 %, résultat 15 %, vision/min 10 %. " +
   'Moyennes calculées par rôle (≥ 8 parties) sinon globales. Indicateur absent = ignoré. Minimum 10 parties.';
+
+/** Courbe en S commune aux scores : s ∈ [−1, +1] → 0..100 (s = 0 ≈ 61). */
+export function scoreCurve(s: number): number {
+  return Math.round((100 / (1 + Math.exp(-4.5 * (s + 0.1)))) * 10) / 10;
+}
+
+export type ScoreTier = 'legend' | 'excellent' | 'great' | 'good' | 'average' | 'poor' | 'bad';
+
+/** Paliers de couleur, du meilleur au pire. `min` = score minimum du palier. */
+export const SCORE_TIERS: ReadonlyArray<{ id: ScoreTier; min: number; label: string }> = [
+  { id: 'legend', min: 90, label: 'Légendaire' },
+  { id: 'excellent', min: 80, label: 'Excellent' },
+  { id: 'great', min: 70, label: 'Très bon' },
+  { id: 'good', min: 60, label: 'Bon' },
+  { id: 'average', min: 45, label: 'Correct' },
+  { id: 'poor', min: 30, label: 'Faible' },
+  { id: 'bad', min: 0, label: 'Très faible' },
+];
+
+export function scoreTier(score: number): ScoreTier {
+  return (SCORE_TIERS.find((t) => score >= t.min) ?? SCORE_TIERS[SCORE_TIERS.length - 1]!).id;
+}
 
 type Values = Partial<Record<Exclude<Metric, 'result'>, number>>;
 
@@ -79,7 +103,7 @@ export function scoreGames(rows: readonly GameRow[]): ScoredGame[] | null {
     }
     sum += WEIGHTS.result * (row.win ? 1 : -1);
     weights += WEIGHTS.result;
-    return { row, score: Math.round((50 + (50 * sum) / weights) * 10) / 10 };
+    return { row, score: scoreCurve(sum / weights) };
   });
 }
 

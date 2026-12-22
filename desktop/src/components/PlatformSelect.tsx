@@ -1,12 +1,9 @@
 import { PLATFORMS } from '@xeneon/core';
 import { PLATFORM_LABELS } from '../i18n/fr';
+import { Select } from '../ui/Select';
 
-export function PlatformSelect({ value, onChange, id, label }: { value: string; onChange: (v: string) => void; id?: string; label?: string }) {
-  return (
-    <select id={id} className="select" value={value} aria-label={label ?? 'Région'} onChange={(e) => onChange(e.target.value)}>
-      {PLATFORMS.map((p) => (
-        <option key={p} value={p}>{PLATFORM_LABELS[p] ?? p}</option>
-      ))}
-    </select>
-  );
+const OPTIONS = PLATFORMS.map((p) => ({ value: p as string, label: PLATFORM_LABELS[p] ?? p }));
+
+export function PlatformSelect({ value, onChange, label }: { value: string; onChange: (v: string) => void; id?: string; label?: string }) {
+  return <Select value={value} options={OPTIONS} onChange={onChange} label={label ?? 'Région'} minWidth={230} />;
 }

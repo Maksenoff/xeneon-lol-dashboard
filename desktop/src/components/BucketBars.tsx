@@ -16,7 +16,7 @@ export function BucketBars({ items }: { items: Array<{ label: string; bucket: Bu
             </>
           ) : (
             <div className="bars__value bars__value--wide faint xs">
-              {bucket.games > 0 ? `${labels.habits.notEnough(MIN_SAMPLE)} · ${labels.habits.games(bucket.games)}` : labels.habits.notEnough(MIN_SAMPLE)}
+              <span title={labels.habits.notEnough(MIN_SAMPLE)}>Pas assez de données ({bucket.games}/{MIN_SAMPLE})</span>
             </div>
           )}
         </div>

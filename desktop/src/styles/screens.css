@@ -65,42 +65,6 @@
 .session-header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); height: 100%; padding: 0 var(--s-2) 6px; font-size: var(--fs-sm); color: var(--ink-2); font-weight: var(--fw-medium); }
 .session-header__bar { flex: 0 0 6rem; height: 4px; border-radius: var(--r-pill); background: var(--loss); overflow: hidden; margin-bottom: 6px; }
 .session-header__bar > span { display: block; height: 100%; background: var(--win); }
-.mrow__link { display: block; height: 100%; color: inherit; border-radius: var(--r-md); }
-.mrow__link:hover { color: inherit; }
-.mrow {
-  container-type: inline-size; display: grid; align-items: center; height: 100%; padding: 0 var(--s-4) 0 0; overflow: hidden;
-  grid-template-columns: 9.2rem auto 6.4rem minmax(7.5rem, 1fr) 13.6rem 11.5rem; gap: var(--s-4);
-  border-left: 0;
-}
-.mrow::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-3); }
-.mrow--win::before { background: var(--win); box-shadow: 0 0 14px var(--win); }
-.mrow--loss::before { background: var(--loss); box-shadow: 0 0 14px var(--loss); }
-.mrow--win { background: linear-gradient(90deg, rgb(67 224 160 / 0.10), var(--glass-solid) 40%); }
-.mrow--loss { background: linear-gradient(90deg, rgb(255 111 130 / 0.09), var(--glass-solid) 40%); }
-.mrow__result { padding-left: var(--s-4); min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.mrow__outcome { font-weight: var(--fw-bold); font-size: var(--fs-md); }
-.mrow__outcome--win { color: var(--win); }
-.mrow__outcome--loss { color: var(--loss); }
-.mrow__champ { display: flex; align-items: center; gap: var(--s-2); }
-.mrow__pair { display: grid; gap: 2px; }
-.mrow__kda { display: flex; flex-direction: column; align-items: center; }
-.mrow__kdanums { display: flex; gap: 4px; font-size: var(--fs-lg); font-family: var(--font-display); align-items: baseline; }
-.mrow__kdanums i { color: var(--ink-3); font-style: normal; font-size: var(--fs-sm); }
-.mrow__deaths { color: var(--loss); }
-.mrow__stats { display: flex; flex-direction: column; gap: 2px; color: var(--ink-2); min-width: 0; }
-.mrow__stats .icon { color: var(--ink-3); vertical-align: -1px; }
-.mrow__items { display: flex; gap: 3px; }
-.mrow__end { display: flex; align-items: center; gap: var(--s-2); justify-content: flex-start; min-width: 0; }
-.mrow__badges { display: flex; gap: 4px; flex-wrap: wrap; }
-.score { display: grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border-radius: 12px; font-weight: var(--fw-bold); font-family: var(--font-display); border: 1px solid var(--glass-border); background: rgb(255 255 255 / 0.06); }
-.score--gold { background: var(--gold-grad); color: #3a2603; border-color: transparent; box-shadow: 0 4px 16px rgb(242 200 121 / 0.4); }
-.score--win { background: var(--win-soft); border-color: rgb(67 224 160 / 0.5); color: var(--win); }
-.score--loss { background: var(--loss-soft); border-color: rgb(255 111 130 / 0.45); color: var(--loss); }
-/* La ligne se simplifie quand la place diminue (requêtes de conteneur) : d'abord les stats, puis les objets, puis sorts/runes. */
-@container (max-width: 1000px) { .mrow { grid-template-columns: 8rem auto 6rem minmax(0, 1fr) 11.5rem; } .mrow__stats { display: none; } .mrow__items { justify-self: end; } }
-@container (max-width: 780px) { .mrow { grid-template-columns: 7rem auto 5.6rem minmax(0, 1fr); gap: var(--s-3); } .mrow__items, .mrow__badges { display: none; } .mrow__end { justify-self: end; } }
-@container (max-width: 560px) { .mrow { grid-template-columns: 6rem auto minmax(0, 1fr) auto; } .mrow__pair { display: none; } .mrow__badges { display: none; } }
-
 /* ── Tableaux ── */
 .table-card { margin-bottom: var(--s-4); overflow: hidden; }
 .table-scroll { overflow-x: auto; }

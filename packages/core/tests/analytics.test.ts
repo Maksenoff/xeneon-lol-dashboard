@@ -3,7 +3,7 @@ import { matchToRows } from '../src/analytics/rows.js';
 import { groupSessions } from '../src/analytics/sessions.js';
 import { championStats } from '../src/analytics/champions.js';
 import { durationBuckets, heatmap, MIN_SAMPLE, poolDiversity, recentForm, roleDistribution, sessionHabits } from '../src/analytics/habits.js';
-import { badgesFor, MIN_BASELINE_GAMES, scoreGames } from '../src/analytics/performance.js';
+import { badgesFor, MIN_BASELINE_GAMES, scoreCurve, scoreGames, scoreTier } from '../src/analytics/performance.js';
 import { lpCurve, snapshotChanged } from '../src/analytics/lpCurve.js';
 import { matchDto, participant, row } from './factories.js';
 
@@ -124,17 +124,30 @@ describe('score de performance', () => {
     const worst = row({ win: false, kills: 0, deaths: 10, assists: 1, cs: 120, damageShare: 0.1, killParticipation: 0.2, vision: 5 });
     const scored = scoreGames([...base, best, worst])!;
     const s = (r: typeof best) => scored.find((x) => x.row === r)!.score;
-    expect(s(best)).toBeGreaterThan(75);
-    expect(s(worst)).toBeLessThan(25);
+    expect(s(best)).toBeGreaterThan(90);
+    expect(s(worst)).toBeLessThan(15);
     const avg = scored.filter((x) => base.includes(x.row)).map((x) => x.score);
-    for (const v of avg) expect(Math.abs(v - 50)).toBeLessThan(25);
+    for (const v of avg) expect(v).toBeGreaterThan(35), expect(v).toBeLessThan(85);
     for (const x of scored) expect(x.score).toBeGreaterThanOrEqual(0), expect(x.score).toBeLessThanOrEqual(100);
   });
 
   it('ignore un indicateur absent et renormalise', () => {
     const rows = Array.from({ length: 12 }, () => row({ killParticipation: null, damageShare: null }));
     const scored = scoreGames(rows)!;
-    expect(scored[0]!.score).toBeCloseTo(50 + 50 * (0.15 / 0.65), 1); // victoire, tout le reste = moyenne
+    expect(scored[0]!.score).toBeCloseTo(scoreCurve(0.15 / 0.65), 1); // victoire, tout le reste = moyenne
+  });
+
+  it('courbe plus juste : partie moyenne ≈ 61, victoire moyenne ≈ 75, défaite moyenne ≈ 44', () => {
+    expect(Math.abs(scoreCurve(0) - 61)).toBeLessThan(1);
+    expect(Math.abs(scoreCurve(0.15) - 75)).toBeLessThan(1);
+    expect(Math.abs(scoreCurve(-0.15) - 44)).toBeLessThan(1);
+    expect(scoreCurve(1)).toBeLessThanOrEqual(100);
+    expect(scoreCurve(-1)).toBeGreaterThanOrEqual(0);
+    expect(scoreCurve(0.5)).toBeGreaterThanOrEqual(90);
+  });
+
+  it('paliers de couleur', () => {
+    expect([95, 90, 85, 75, 65, 50, 35, 10].map(scoreTier)).toEqual(['legend', 'legend', 'excellent', 'great', 'good', 'average', 'poor', 'bad']);
   });
 
   it('les badges sont factuels', () => {

@@ -191,10 +191,10 @@ pub fn match_save(db: tauri::State<'_, Db>, m: MatchIn) -> Result<(), String> {
     db.with_mut(|c| save_match(c, &m))
 }
 
-/// Lignes du joueur (les plus récentes d'abord), `limit` borné à 500.
+/// Lignes du joueur (les plus récentes d'abord), `limit` borné à 3000.
 #[tauri::command]
 pub fn player_rows(db: tauri::State<'_, Db>, puuid: String, limit: i64) -> Result<Vec<RowOut>, String> {
-    db.with(|c| rows_for(c, &puuid, limit.clamp(1, 500)))
+    db.with(|c| rows_for(c, &puuid, limit.clamp(1, 3000)))
 }
 
 /// JSON brut d'une partie (post-game, phase 4).

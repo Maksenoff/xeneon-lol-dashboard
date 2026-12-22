@@ -30,7 +30,7 @@ export const matchStore: MatchStore = {
   },
 };
 
-export const loadPlayerRows = (puuid: string, limit = 500) => invoke<GameRow[]>('player_rows', { puuid, limit });
+export const loadPlayerRows = (puuid: string, limit = 3000) => invoke<GameRow[]>('player_rows', { puuid, limit });
 export const listFavorites = () => invoke<PlayerRef[]>('favorites_list');
 export const addFavorite = (player: PlayerRef) => invoke('favorite_add', { player });
 export const removeFavorite = (puuid: string) => invoke('favorite_remove', { puuid });

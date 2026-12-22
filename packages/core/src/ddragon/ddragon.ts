@@ -173,6 +173,9 @@ export class DataDragon {
       const r = this.runes.get(runeId);
       return r && /^[A-Za-z0-9_/.\- ]+$/.test(r.icon) && !r.icon.includes('..') ? `${DDRAGON_ORIGIN}/cdn/img/${r.icon}` : null;
     },
+    /** Illustration verticale (carte de sélection), version-indépendante. */
+    loading: (championKey: string, skinNum = 0): string | null =>
+      SAFE_KEY.test(championKey) && Number.isInteger(skinNum) && skinNum >= 0 && skinNum <= 999 ? `${DDRAGON_ORIGIN}/cdn/img/champion/loading/${championKey}_${skinNum}.jpg` : null,
     /** Splash art plein format (ex. Vayne_25.jpg = Vayne Sentinelle). Version-indépendant. */
     splash: (championKey: string, skinNum: number): string | null =>
       SAFE_KEY.test(championKey) && Number.isInteger(skinNum) && skinNum >= 0 && skinNum <= 999

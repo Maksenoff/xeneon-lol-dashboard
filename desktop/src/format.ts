@@ -23,3 +23,12 @@ export function timeAgo(ts: number, now = Date.now()): string {
 }
 
 export const oneDecimal = (x: number): string => x.toFixed(1).replace('.', ',');
+
+/** Points de maîtrise lisibles (arrondi vers le bas) : 251 562 → « 251 K », 1 532 699 → « 1,5 M ». */
+export function formatPts(n: number): string {
+  const trim = (x: number) => (Math.floor(x * 10) / 10).toFixed(1).replace('.', ',').replace(/,0$/, '');
+  if (n >= 1_000_000) return `${trim(n / 1_000_000)} M`;
+  if (n >= 10_000) return `${Math.floor(n / 1000)} K`;
+  if (n >= 1_000) return `${trim(n / 1000)} K`;
+  return String(n);
+}

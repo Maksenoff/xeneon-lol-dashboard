@@ -98,7 +98,7 @@
   --r-pill: 999px;
 
   /* Mise en page */
-  --content-max: 1180px;
+  --content-max: 1680px;
   --page-pad: clamp(0.75rem, 0.4rem + 1.6vw, 1.75rem);
   --nav-h: 3.25rem;
   --control-h: 2.5rem;

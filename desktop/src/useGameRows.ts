@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { regionOf, syncHistory, type GameRow, type Platform, type SyncProgress } from '@xeneon/core';
 import { explainError } from './platform/errors';
 import { loadPlayerRows, matchStore } from './platform/db';
@@ -9,6 +9,8 @@ export interface GameRowsState {
   progress: SyncProgress | null;
   syncing: boolean;
   error: string | null;
+  /** Relit les parties locales (après une synchronisation faite ailleurs, ex. saison classée). */
+  reload: () => void;
 }
 
 /**
@@ -16,7 +18,9 @@ export interface GameRowsState {
  * puis complétées en tâche de fond jusqu'à 100 parties sans bloquer l'interface.
  */
 export function useGameRows(platform: Platform, puuid: string | null): GameRowsState {
-  const [state, setState] = useState<GameRowsState>({ rows: null, progress: null, syncing: false, error: null });
+  const [state, setState] = useState<Omit<GameRowsState, 'reload'>>({ rows: null, progress: null, syncing: false, error: null });
+  const reloadRef = useRef<() => void>(() => undefined);
+  const reloadNow = useCallback(() => reloadRef.current(), []);
 
   useEffect(() => {
     if (!puuid) return;
@@ -28,6 +32,7 @@ export function useGameRows(platform: Platform, puuid: string | null): GameRowsS
       const rows = await loadPlayerRows(puuid);
       if (!signal.aborted) setState((s) => ({ ...s, rows }));
     };
+    reloadRef.current = () => void reload();
 
     void (async () => {
       try {
@@ -62,5 +67,5 @@ export function useGameRows(platform: Platform, puuid: string | null): GameRowsS
     };
   }, [platform, puuid]);
 
-  return state;
+  return { ...state, reload: reloadNow };
 }

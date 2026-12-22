@@ -171,3 +171,6 @@ La RAM est à la limite du budget : une page de profil chargée coûtera davanta
 - **Descriptions Data Dragon** : transformées par `parseDdHtml` (liste blanche, jamais de HTML injecté).
 - **Responsive** : fenêtre minimale 760 px ; requêtes de conteneur pour les lignes de parties et la grille des joueurs (les colonnes se retirent par ordre d'importance).
 - **Mouvement** : `prefers-reduced-motion` désactive toutes les animations.
+- **Score** : courbe en S commune (`scoreCurve`) — partie moyenne ≈ 61, victoire moyenne ≈ 75 ; paliers de couleur (`SCORE_TIERS`) : Légendaire 90+ (encart prismatique), Excellent 80+, Très bon 70+, Bon 60+, Correct 45+, Faible 30+, Très faible.
+- **Tags** : `computePlayerTags` compare les 20 dernières parties à des repères par rôle ; niveaux `elite` (brillant), `good` (vert), `bad` (rouge), `awful` (noir), chaque tag affiche le chiffre qui le justifie.
+- **Courbe de LP** : Riot ne fournit pas d'historique ; on part du rang actuel (exact) et on remonte les parties classées avec un gain moyen estimé (`reconstructLp`) ; les relevés réels des comptes suivis sont superposés. Le bouton « Charger toute la saison classée » télécharge les parties de l'année en priorité `Background`.
