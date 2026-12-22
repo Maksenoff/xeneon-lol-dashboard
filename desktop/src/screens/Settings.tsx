@@ -50,7 +50,13 @@ function KeySection() {
   async function test() {
     setBusy(true);
     try {
-      const res = await tauriTransport.request({ target: 'riot', host: settings.my_platform, path: '/lol/status/v4/platform-data' });
+      // Une clé fraîchement générée est parfois refusée (401) pendant quelques secondes : on réessaie avant de conclure.
+      let res = await tauriTransport.request({ target: 'riot', host: settings.my_platform, path: '/lol/status/v4/platform-data' });
+      for (let essai = 1; res.status === 401 && essai <= 3; essai++) {
+        setMsg({ kind: 'info', text: t.settings.keyRetrying(essai) });
+        await new Promise((r) => setTimeout(r, 4000));
+        res = await tauriTransport.request({ target: 'riot', host: settings.my_platform, path: '/lol/status/v4/platform-data' });
+      }
       if (res.status === 200) setMsg({ kind: 'ok', text: t.settings.keyValid });
       else if (res.status === 401) setMsg({ kind: 'error', text: t.settings.keyUnknown });
       else if (res.status === 403) setMsg({ kind: 'error', text: t.settings.keyExpired });
