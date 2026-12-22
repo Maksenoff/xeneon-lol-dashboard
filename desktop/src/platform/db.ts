@@ -6,6 +6,8 @@ export interface PlayerRef {
   gameName: string;
   tagLine: string;
   platform: string;
+  /** Date d'ajout (favoris) ou de dernière recherche (récents), en ms. */
+  at?: number;
 }
 
 /** Stockage des parties via les commandes Rust. */

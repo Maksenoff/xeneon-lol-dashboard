@@ -12,13 +12,13 @@ import { Summoner } from './screens/Summoner';
 import { useSettings } from './store/settings';
 import { Icon, LogoMark, type IconName } from './ui/Icon';
 
-function NavLink({ to, icon, children }: { to: string; icon: IconName; children: React.ReactNode }) {
+function NavLink({ to, icon, children, discret = false }: { to: string; icon: IconName; children: React.ReactNode; discret?: boolean }) {
   const [location] = useLocation();
   const active = to === '/' ? location === '/' || location.startsWith('/summoner') : location.startsWith(to);
   return (
-    <Link className={`nav__link${active ? ' nav__link--active' : ''}`} to={to} aria-current={active ? 'page' : undefined}>
-      <Icon name={icon} size={17} />
-      <span className="nav__label">{children}</span>
+    <Link className={`topnav__lien${active ? ' topnav__lien--actif' : ''}${discret ? ' topnav__lien--discret' : ''}`} to={to} aria-current={active ? 'page' : undefined}>
+      <Icon name={icon} size={17} className="topnav__icone" />
+      <span className="topnav__texte">{children}</span>
     </Link>
   );
 }
@@ -52,22 +52,23 @@ export function App() {
   return (
     <Router hook={useHashLocation}>
       <div className="app">
-        <nav className="nav glass" aria-label="Navigation principale">
-          <Link className="nav__brand" to="/"><LogoMark /><span className="nav__label">{t.appName}</span></Link>
-          <div className="nav__links">
+        <header className="topbar">
+          <Link className="topbar__marque" to="/"><LogoMark size={28} /><span>{t.appName}</span></Link>
+          <nav className="topnav" aria-label="Navigation principale">
             <NavLink to="/" icon="search">{t.nav.search}</NavLink>
             <NavLink to="/compare" icon="compare">{cmpLabels.nav}</NavLink>
             <NavLink to="/settings" icon="settings">{t.nav.settings}</NavLink>
+          </nav>
+          <div className="topbar__droite">
+            {loaded && (
+              <Link className="topbar__cle" to="/settings" title={keyConfigured ? t.nav.keyOk : t.errors.noKey}>
+                <span className={`topbar__point${keyConfigured ? ' topbar__point--ok' : ''}`} />
+                <span>{keyConfigured ? t.nav.keyOk : t.nav.keyMissing}</span>
+              </Link>
+            )}
+            <NavLink to="/about" icon="info" discret>{t.nav.about}</NavLink>
           </div>
-          <span className="nav__spacer" />
-          {loaded && (
-            <Link className="nav__key" to="/settings" title={keyConfigured ? t.nav.keyOk : t.errors.noKey}>
-              <span className={`nav__dot${keyConfigured ? ' nav__dot--ok' : ''}`} />
-              <span>{keyConfigured ? t.nav.keyOk : t.nav.keyMissing}</span>
-            </Link>
-          )}
-          <NavLink to="/about" icon="info">{t.nav.about}</NavLink>
-        </nav>
+        </header>
         <main className="main">
           <div className="container">
             {loaded && !keyConfigured && (

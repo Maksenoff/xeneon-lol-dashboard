@@ -80,6 +80,25 @@ export const t = {
   empty: { nothing: 'Rien à afficher.' },
 } as const;
 
+export const accueilLabels = {
+  regionButton: 'Changer de région',
+  regionPanel: 'Choisir la région',
+  searchInput: 'Nom du joueur et tag',
+  directSearch: (id: string) => `Chercher ${id} chez Riot`,
+  myAccount: 'Mon compte',
+  soloDuo: 'Solo/Duo',
+  winrate: (pct: number) => `${pct} % de victoires`,
+  lpToNext: (lp: number, next: string) => `${lp} LP avant ${next}`,
+  noRankYet: 'Ouvre ton profil une fois pour afficher ton rang ici.',
+  noAccount: 'Renseigne ton Riot ID dans les Réglages.',
+  unranked: 'Non classé',
+  addFavorite: (name: string) => `Ajouter ${name} aux favoris`,
+  removeFavorite: (name: string) => `Retirer ${name} des favoris`,
+  noFavorites: 'Aucun favori pour l’instant. Ajoute un joueur avec l’étoile.',
+  noRecents: 'Aucune recherche récente.',
+  opening: (id: string) => `Ouverture du profil de ${id}…`,
+};
+
 export const PLATFORM_LABELS: Record<string, string> = {
   euw1: 'EUW — Europe Ouest',
   eun1: 'EUNE — Europe Nord-Est',
