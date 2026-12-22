@@ -20,24 +20,27 @@ pub struct PlayerRef {
     /// Date d'ajout (favoris) ou de dernière recherche (récents), en ms. Ignoré à l'écriture.
     #[serde(default)]
     at: Option<i64>,
+    /// Icône de profil (Summoner-V4), si on la connaît.
+    #[serde(default)]
+    icon_id: Option<i64>,
 }
 
 const MAX_RECENTS: i64 = 15;
 
 fn list(conn: &Connection, table: &str, order_col: &str) -> rusqlite::Result<Vec<PlayerRef>> {
     // `table` et `order_col` sont des constantes internes, jamais des entrées du front.
-    let sql = format!("SELECT puuid, game_name, tag_line, platform, {order_col} FROM {table} ORDER BY {order_col} DESC");
+    let sql = format!("SELECT puuid, game_name, tag_line, platform, {order_col}, icon_id FROM {table} ORDER BY {order_col} DESC");
     let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map([], |r| Ok(PlayerRef { puuid: r.get(0)?, game_name: r.get(1)?, tag_line: r.get(2)?, platform: r.get(3)?, at: r.get(4)? }))?;
+    let rows = stmt.query_map([], |r| Ok(PlayerRef { puuid: r.get(0)?, game_name: r.get(1)?, tag_line: r.get(2)?, platform: r.get(3)?, at: r.get(4)?, icon_id: r.get(5)? }))?;
     rows.collect()
 }
 
 pub fn add_recent(conn: &Connection, p: &PlayerRef) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO recent_searches (puuid, game_name, tag_line, platform, searched_at) VALUES (?1,?2,?3,?4,?5)
+        "INSERT INTO recent_searches (puuid, game_name, tag_line, platform, searched_at, icon_id) VALUES (?1,?2,?3,?4,?5,?6)
          ON CONFLICT(puuid) DO UPDATE SET game_name=excluded.game_name, tag_line=excluded.tag_line,
-           platform=excluded.platform, searched_at=excluded.searched_at",
-        params![p.puuid, p.game_name, p.tag_line, p.platform, now_ms()],
+           platform=excluded.platform, searched_at=excluded.searched_at, icon_id=COALESCE(excluded.icon_id, icon_id)",
+        params![p.puuid, p.game_name, p.tag_line, p.platform, now_ms(), p.icon_id],
     )?;
     conn.execute(
         "DELETE FROM recent_searches WHERE puuid NOT IN (SELECT puuid FROM recent_searches ORDER BY searched_at DESC LIMIT ?1)",
@@ -55,9 +58,10 @@ pub fn favorites_list(db: tauri::State<'_, Db>) -> Result<Vec<PlayerRef>, String
 pub fn favorite_add(db: tauri::State<'_, Db>, player: PlayerRef) -> Result<(), String> {
     db.with(|c| {
         c.execute(
-            "INSERT INTO favorites (puuid, game_name, tag_line, platform, added_at) VALUES (?1,?2,?3,?4,?5)
-             ON CONFLICT(puuid) DO UPDATE SET game_name=excluded.game_name, tag_line=excluded.tag_line, platform=excluded.platform",
-            params![player.puuid, player.game_name, player.tag_line, player.platform, now_ms()],
+            "INSERT INTO favorites (puuid, game_name, tag_line, platform, added_at, icon_id) VALUES (?1,?2,?3,?4,?5,?6)
+             ON CONFLICT(puuid) DO UPDATE SET game_name=excluded.game_name, tag_line=excluded.tag_line, platform=excluded.platform,
+               icon_id=COALESCE(excluded.icon_id, icon_id)",
+            params![player.puuid, player.game_name, player.tag_line, player.platform, now_ms(), player.icon_id],
         )
         .map(|_| ())
     })
@@ -133,7 +137,7 @@ mod tests {
     use crate::db::migrate;
 
     fn p(id: &str) -> PlayerRef {
-        PlayerRef { puuid: id.into(), game_name: id.into(), tag_line: "EUW".into(), platform: "euw1".into(), at: None }
+        PlayerRef { puuid: id.into(), game_name: id.into(), tag_line: "EUW".into(), platform: "euw1".into(), at: None, icon_id: None }
     }
 
     #[test]
@@ -148,6 +152,10 @@ mod tests {
         let l = list(&c, "recent_searches", "searched_at").unwrap();
         assert_eq!(l.len() as i64, MAX_RECENTS);
         assert_eq!(l[0].puuid, "P3");
+        // L'icône déjà connue n'est pas effacée par une recherche qui ne la fournit pas.
+        add_recent(&c, &PlayerRef { icon_id: Some(3456), ..p("P3") }).unwrap();
+        add_recent(&c, &p("P3")).unwrap();
+        assert_eq!(list(&c, "recent_searches", "searched_at").unwrap()[0].icon_id, Some(3456));
         assert!(l[0].at.is_some(), "la date de recherche est renvoyée");
     }
 }

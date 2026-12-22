@@ -135,3 +135,4 @@
 .recent__rang span + span { font-size: 0.8125rem; color: #b3bcc2; }
 .recent__rang .faint { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .accueil *, .barre__anneau { animation: none !important; transition: none !important; } }
+.avatar--icone { object-fit: cover; background: var(--bg-1); }

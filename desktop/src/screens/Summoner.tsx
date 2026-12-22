@@ -117,11 +117,15 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
   const isMine =
     me.ok && mine.my_platform === platform && me.value.gameName.toLowerCase() === (account.gameName ?? '').toLowerCase() && me.value.tagLine.toLowerCase() === (account.tagLine ?? '').toLowerCase();
   const tracked = favorite || isMine;
-  const ref: PlayerRef = { puuid, gameName: account.gameName ?? '', tagLine: account.tagLine ?? '', platform };
+  const ref: PlayerRef = { puuid, gameName: account.gameName ?? '', tagLine: account.tagLine ?? '', platform, iconId: summoner?.profileIconId ?? null };
 
   useEffect(() => {
     void addRecent(ref);
-    void listFavorites().then((l) => setFavorite(l.some((f) => f.puuid === puuid)));
+    void listFavorites().then((l) => {
+      const estFavori = l.some((f) => f.puuid === puuid);
+      setFavorite(estFavori);
+      if (estFavori) void addFavorite(ref); // rafraîchit l'icône d'un favori, sans changer sa date d'ajout
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puuid]);
 

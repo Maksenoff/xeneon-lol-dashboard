@@ -8,6 +8,8 @@ export interface PlayerRef {
   platform: string;
   /** Date d'ajout (favoris) ou de dernière recherche (récents), en ms. */
   at?: number;
+  /** Icône de profil du compte (Summoner-V4), si connue. */
+  iconId?: number | null;
 }
 
 /** Stockage des parties via les commandes Rust. */

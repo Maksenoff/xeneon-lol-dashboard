@@ -130,6 +130,11 @@ const MIGRATIONS: &[Migration] = &[
     ALTER TABLE match_participants ADD COLUMN rune_style INTEGER;
     "),
     Func(backfill_runes),
+    // 6 — icône de profil des joueurs favoris / récents (avatar de l'accueil)
+    Sql("
+    ALTER TABLE favorites ADD COLUMN icon_id INTEGER;
+    ALTER TABLE recent_searches ADD COLUMN icon_id INTEGER;
+    "),
 ];
 
 /// Relit le JSON brut des parties déjà stockées pour renseigner les runes (une lecture par partie).

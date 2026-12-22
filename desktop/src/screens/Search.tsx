@@ -7,6 +7,8 @@ import { timeAgo } from '../format';
 import { addFavorite, listFavorites, listRecents, listSnapshots, loadPlayerRows, removeFavorite, type PlayerRef } from '../platform/db';
 import { useSettings } from '../store/settings';
 import { CarteFaille, type Eclairage } from '../ui/CarteFaille';
+import { tauriStorage } from '../platform/tauriStorage';
+import { useDragon } from '../useDragon';
 import { Icon } from '../ui/Icon';
 import { RankEmblem } from '../ui/RankEmblem';
 import { CODE_REGION, degrade, laneDepuisParties, riotIdComplet, suggestions, tagFantome, teinte, valide, type Lane } from './accueilLogique';
@@ -21,15 +23,35 @@ interface Joueur extends PlayerRef {
   lane: Lane | null;
 }
 
+/** Icône de profil déjà connue : celle enregistrée, sinon celle du cache local de l'API (aucune requête). */
+async function iconeConnue(p: PlayerRef): Promise<number | null> {
+  if (p.iconId != null) return p.iconId;
+  try {
+    const url = `https://${p.platform}.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(p.puuid)}`;
+    const entree = await tauriStorage.cacheGetAny(url);
+    const id = entree?.body ? (JSON.parse(entree.body) as { profileIconId?: number }).profileIconId : undefined;
+    return typeof id === 'number' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 async function enrichit(p: PlayerRef): Promise<Joueur> {
   const [releves, parties] = await Promise.all([listSnapshots(p.puuid).catch(() => []), loadPlayerRows(p.puuid, 60).catch(() => [])]);
   const solo = releves.filter((s) => s.queueType === 'RANKED_SOLO_5x5').at(-1);
-  return { ...p, rang: solo ?? releves.filter((s) => s.queueType === 'RANKED_FLEX_SR').at(-1) ?? null, lane: laneDepuisParties(parties) };
+  return { ...p, iconId: await iconeConnue(p), rang: solo ?? releves.filter((s) => s.queueType === 'RANKED_FLEX_SR').at(-1) ?? null, lane: laneDepuisParties(parties) };
 }
 
-function Avatar({ nom, taille, anneau }: { nom: string; taille: number; anneau?: string }) {
+/** Icône de profil du compte ; initiale sur dégradé tant qu'elle est inconnue ou si l'image ne charge pas. */
+function Avatar({ nom, taille, anneau, icone }: { nom: string; taille: number; anneau?: string; icone?: string | null }) {
+  const [ratee, setRatee] = useState(false);
+  useEffect(() => setRatee(false), [icone]);
+  const ombre = anneau ? `0 0 0 2px var(--bg-1), 0 0 0 4px ${anneau}` : undefined;
+  if (icone && !ratee) {
+    return <img className="avatar avatar--icone" src={icone} alt="" width={taille} height={taille} draggable={false} style={{ width: taille, height: taille, boxShadow: ombre }} onError={() => setRatee(true)} />;
+  }
   return (
-    <span className="avatar" style={{ width: taille, height: taille, background: degrade(nom), boxShadow: anneau ? `0 0 0 2px var(--bg-1), 0 0 0 4px ${anneau}` : undefined, fontSize: taille * 0.46 }} aria-hidden>
+    <span className="avatar" style={{ width: taille, height: taille, background: degrade(nom), boxShadow: ombre, fontSize: taille * 0.46 }} aria-hidden>
       {nom.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -59,6 +81,8 @@ export function Search() {
   const [moi, setMoi] = useState<Joueur | null>(null);
   const [eclairage, setEclairage] = useState<Eclairage | null>(null);
   const maintenant = useRef(Date.now());
+  const { dragon } = useDragon();
+  const icone = (id: number | null | undefined) => (id == null ? null : dragon.imageUrls.profileIcon(id));
 
   useEffect(() => setPlatform(plateformeDefaut), [plateformeDefaut]);
 
@@ -117,7 +141,7 @@ export function Search() {
 
   async function bascule(j: Joueur, estFavori: boolean) {
     if (estFavori) await removeFavorite(j.puuid);
-    else await addFavorite({ puuid: j.puuid, gameName: j.gameName, tagLine: j.tagLine, platform: j.platform });
+    else await addFavorite({ puuid: j.puuid, gameName: j.gameName, tagLine: j.tagLine, platform: j.platform, iconId: j.iconId });
     await charge();
   }
 
@@ -179,7 +203,7 @@ export function Search() {
                 const r = j ? rangDe(j) : null;
                 return (
                   <button key={p.puuid} type="button" className={`suggestion${i === selection ? ' suggestion--on' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => ouvre(p)}>
-                    <Avatar nom={p.gameName} taille={40} />
+                    <Avatar nom={p.gameName} taille={40} icone={icone((p as Joueur).iconId)} />
                     <span className="suggestion__nom">{p.gameName}<span>#{p.tagLine}</span></span>
                     {r && <span style={{ color: r.teinte, fontWeight: 600 }}>{r.texte}</span>}
                     {r && <span className="suggestion__lp">{r.lp}</span>}
@@ -201,7 +225,7 @@ export function Search() {
           {me.ok ? (
             <button type="button" className="carte-moi" onClick={() => navigate(profilePath(settings.my_platform, formatRiotId(me.value)))} onMouseEnter={moi ? eclaire(moi) : undefined} onMouseLeave={eteint} onFocus={moi ? eclaire(moi) : undefined} onBlur={eteint}>
               <span className="carte-moi__tete">
-                <Avatar nom={me.value.gameName} taille={48} anneau={teinte(moi?.rang?.tier)} />
+                <Avatar nom={me.value.gameName} taille={48} anneau={teinte(moi?.rang?.tier)} icone={icone(moi?.iconId)} />
                 <span><span className="carte-moi__nom">{me.value.gameName}<span>#{me.value.tagLine}</span></span><span className="carte-moi__sous">{A.myAccount}</span></span>
               </span>
               {moi?.rang && progression ? (
@@ -236,7 +260,7 @@ export function Search() {
               return (
                 <div key={j.puuid} className="favori">
                   <button type="button" className="favori__carte" onClick={() => ouvre(j)} onMouseEnter={eclaire(j)} onMouseLeave={eteint} onFocus={eclaire(j)} onBlur={eteint}>
-                    <Avatar nom={j.gameName} taille={44} anneau={teinte(j.rang?.tier)} />
+                    <Avatar nom={j.gameName} taille={44} anneau={teinte(j.rang?.tier)} icone={icone(j.iconId)} />
                     <span className="grow">
                       <span className="favori__nom truncate">{j.gameName}<span>#{j.tagLine}</span></span>
                       <span className="favori__rang">
@@ -260,7 +284,7 @@ export function Search() {
               return (
                 <div key={j.puuid} className="recent">
                   <button type="button" className="recent__ligne" onClick={() => ouvre(j)} onMouseEnter={eclaire(j)} onMouseLeave={eteint} onFocus={eclaire(j)} onBlur={eteint}>
-                    <Avatar nom={j.gameName} taille={34} />
+                    <Avatar nom={j.gameName} taille={34} icone={icone(j.iconId)} />
                     <span className="grow">
                       <span className="recent__nom truncate">{j.gameName}<span>#{j.tagLine}</span></span>
                       <span className="recent__quand">{j.at ? timeAgo(j.at, maintenant.current).replace(/^il y a/, 'Il y a').replace(/^à/, 'À') : ''}</span>
