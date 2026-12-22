@@ -34,3 +34,5 @@ export * from './analytics/timeline.js';
 export * from './analytics/duels.js';
 export * from './analytics/liveStats.js';
 export * from './analytics/compare.js';
+export * from './ddragon/html.js';
+export * from './analytics/matchScore.js';

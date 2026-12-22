@@ -6,10 +6,25 @@ import { t } from '../i18n/fr';
 import { explainError } from '../platform/errors';
 import { tauriTransport } from '../platform/tauriTransport';
 import { useSettings } from '../store/settings';
+import { Icon, type IconName } from '../ui/Icon';
+import { Toggle } from '../ui/Toggle';
 
 type Msg = { kind: 'ok' | 'error' | 'info'; text: string } | null;
+const LOCALES = [['fr_FR', 'Français'], ['en_US', 'English'], ['es_ES', 'Español'], ['de_DE', 'Deutsch'], ['it_IT', 'Italiano'], ['pt_BR', 'Português']];
 
-const LOCALES = ['fr_FR', 'en_US', 'es_ES', 'de_DE', 'it_IT', 'pt_BR'];
+function Section({ icon, title, children, index }: { icon: IconName; title: string; children: React.ReactNode; index: number }) {
+  return (
+    <section className="glass card reveal settings-section" style={{ '--i': index } as React.CSSProperties}>
+      <h2 className="section-title"><span className="section-title__icon"><Icon name={icon} size={17} /></span>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Notice({ msg }: { msg: Msg }) {
+  if (!msg) return null;
+  return <div className={`notice notice--${msg.kind} reveal`} style={{ marginTop: 'var(--s-3)', marginBottom: 0 }} role="status"><Icon name={msg.kind === 'ok' ? 'check' : msg.kind === 'error' ? 'alert' : 'info'} size={17} />{msg.text}</div>;
+}
 
 function KeySection() {
   const { keyConfigured, refreshKeyStatus, settings } = useSettings();
@@ -53,18 +68,22 @@ function KeySection() {
   }
 
   return (
-    <section className="card">
-      <h2>{t.settings.keyTitle}</h2>
+    <Section icon="key" title={t.settings.keyTitle} index={0}>
       <p className="muted small">{t.settings.keyHelp}</p>
-      <p>{keyConfigured ? t.settings.keyConfigured : t.settings.keyMissing}</p>
-      <div className="row">
-        <input type="password" autoComplete="off" spellCheck={false} placeholder={t.settings.keyPlaceholder} value={value} onChange={(e) => setValue(e.target.value)} />
-        <button className="primary" disabled={busy || !value.trim()} onClick={save}>{t.settings.keySave}</button>
-        <button disabled={busy || !keyConfigured} onClick={test}>{t.settings.keyTest}</button>
-        <button disabled={busy || !keyConfigured} onClick={clear}>{t.settings.keyClear}</button>
+      <div className="row" style={{ marginBottom: 'var(--s-3)' }}>
+        <span className={`chip ${keyConfigured ? 'chip--win' : 'chip--weak'}`}><span className={`nav__dot${keyConfigured ? ' nav__dot--ok' : ''}`} />{keyConfigured ? t.settings.keyConfigured : t.settings.keyMissing}</span>
       </div>
-      {msg && <div className={`notice notice--${msg.kind}`} style={{ marginTop: 'var(--space-3)' }} role="status">{msg.text}</div>}
-    </section>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input className="input grow" type="password" autoComplete="off" spellCheck={false} placeholder={t.settings.keyPlaceholder} value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && value.trim() && void save()} />
+        <button className="btn btn--primary" disabled={busy || !value.trim()} onClick={save}>{t.settings.keySave}</button>
+      </div>
+      <div className="row" style={{ marginTop: 'var(--s-3)' }}>
+        <button className="btn btn--sm" disabled={busy || !keyConfigured} onClick={test}><Icon name="bolt" size={14} />{t.settings.keyTest}</button>
+        <button className="btn btn--sm btn--danger" disabled={busy || !keyConfigured} onClick={clear}><Icon name="trash" size={14} />{t.settings.keyClear}</button>
+        <a className="btn btn--sm btn--ghost" href="https://developer.riotgames.com" target="_blank" rel="noreferrer">developer.riotgames.com</a>
+      </div>
+      <Notice msg={msg} />
+    </Section>
   );
 }
 
@@ -80,71 +99,54 @@ function AccountSection() {
   }
 
   return (
-    <section className="card">
-      <h2>{t.settings.accountTitle}</h2>
-      <div className="field">
-        <label className="field__label" htmlFor="my-id">{t.settings.myRiotId}</label>
-        <div className="row">
-          <input id="my-id" placeholder={t.search.placeholder} value={riotId} onChange={(e) => setRiotId(e.target.value)} />
-          <button onClick={saveId}>{t.settings.keySave}</button>
+    <Section icon="user" title={t.settings.accountTitle} index={1}>
+      <div className="settings-grid">
+        <div className="field">
+          <label className="field__label" htmlFor="my-id">{t.settings.myRiotId}</label>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <input id="my-id" className="input grow" placeholder={t.search.placeholder} value={riotId} onChange={(e) => setRiotId(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveId()} spellCheck={false} />
+            <button className="btn" onClick={saveId}>{t.settings.keySave}</button>
+          </div>
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor="my-platform">{t.settings.myPlatform}</label>
+          <PlatformSelect id="my-platform" value={settings.my_platform} onChange={(v) => void set('my_platform', v)} />
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor="locale">{t.settings.localeTitle}</label>
+          <select id="locale" className="select" value={settings.locale} onChange={(e) => void set('locale', e.target.value)}>
+            {LOCALES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
         </div>
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor="my-platform">{t.settings.myPlatform}</label>
-        <PlatformSelect id="my-platform" value={settings.my_platform} onChange={(v) => void set('my_platform', v)} />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor="locale">{t.settings.localeTitle}</label>
-        <select id="locale" value={settings.locale} onChange={(e) => void set('locale', e.target.value)}>
-          {LOCALES.map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
-      </div>
-      {msg && <div className={`notice notice--${msg.kind}`} role="status">{msg.text}</div>}
-    </section>
+      <Notice msg={msg} />
+    </Section>
   );
 }
 
-function TagsSection() {
+function PreferencesSection() {
   const { settings, set } = useSettings();
-  return (
-    <section className="card">
-      <h2>{t.settings.tagsTitle}</h2>
-      <label className="row">
-        <input type="checkbox" style={{ minWidth: 0, height: 'auto' }} checked={settings.tags_negative} onChange={(e) => void set('tags_negative', e.target.checked)} />
-        <span>{t.settings.tagsNegative}</span>
-      </label>
-    </section>
-  );
-}
-
-function StartupSection() {
-  const [on, setOn] = useState(false);
-  useEffect(() => void invoke<boolean>('autostart_get').then(setOn).catch(() => undefined), []);
-  async function toggle(next: boolean) {
-    await invoke('autostart_set', { enabled: next });
-    setOn(next);
+  const [auto, setAuto] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => void invoke<boolean>('autostart_get').then(setAuto).catch(() => undefined), []);
+  async function toggleAuto(next: boolean) {
+    try {
+      await invoke('autostart_set', { enabled: next });
+      setAuto(next);
+      setErr(null);
+    } catch (e) {
+      setErr(String(e));
+    }
   }
   return (
-    <section className="card">
-      <h2>{t.settings.startupTitle}</h2>
-      <label className="row">
-        <input type="checkbox" style={{ minWidth: 0, height: 'auto' }} checked={on} onChange={(e) => void toggle(e.target.checked)} />
-        <span>{t.settings.autostart}</span>
-      </label>
-    </section>
-  );
-}
-
-function WatchSection() {
-  const { settings, set } = useSettings();
-  return (
-    <section className="card">
-      <h2>{t.settings.watchTitle}</h2>
-      <label className="row">
-        <input type="checkbox" style={{ minWidth: 0, height: 'auto' }} checked={settings.watch_background} onChange={(e) => void set('watch_background', e.target.checked)} />
-        <span>{t.settings.watchBackground}</span>
-      </label>
-    </section>
+    <Section icon="settings" title={t.settings.prefsTitle} index={2}>
+      <div className="stack" style={{ gap: 'var(--s-4)' }}>
+        <Toggle checked={settings.tags_negative} onChange={(v) => void set('tags_negative', v)} label={t.settings.tagsNegative} />
+        <Toggle checked={settings.watch_background} onChange={(v) => void set('watch_background', v)} label={t.settings.watchBackground} />
+        <Toggle checked={auto} onChange={(v) => void toggleAuto(v)} label={t.settings.autostart} />
+        {err && <div className="notice notice--error" style={{ marginBottom: 0 }}><Icon name="alert" size={17} />{err}</div>}
+      </div>
+    </Section>
   );
 }
 
@@ -161,25 +163,24 @@ function CacheSection() {
   }
 
   return (
-    <section className="card">
-      <h2>{t.settings.cacheTitle}</h2>
+    <Section icon="database" title={t.settings.cacheTitle} index={3}>
       {stats && <p className="muted">{t.settings.cacheStats(stats.entries, (stats.bytes / 1_048_576).toFixed(1))}</p>}
-      <button onClick={clear}>{t.settings.cacheClear}</button>
-      {msg && <div className={`notice notice--${msg.kind}`} style={{ marginTop: 'var(--space-3)' }} role="status">{msg.text}</div>}
-    </section>
+      <button className="btn btn--sm btn--danger" onClick={clear}><Icon name="trash" size={14} />{t.settings.cacheClear}</button>
+      <Notice msg={msg} />
+    </Section>
   );
 }
 
 export function Settings() {
   return (
-    <div className="container">
-      <h1>{t.settings.title}</h1>
-      <KeySection />
-      <AccountSection />
-      <TagsSection />
-      <WatchSection />
-      <StartupSection />
-      <CacheSection />
-    </div>
+    <>
+      <div className="page-head reveal"><h1>{t.settings.title}</h1></div>
+      <div className="settings">
+        <KeySection />
+        <AccountSection />
+        <PreferencesSection />
+        <CacheSection />
+      </div>
+    </>
   );
 }

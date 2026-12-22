@@ -3,23 +3,25 @@ import { MIN_BASELINE_GAMES, SCORE_FORMULA, scoreGames, type DataDragon, type Ga
 import { EmptyState } from '../../components/EmptyState';
 import { MatchRow } from '../../components/MatchRow';
 import { labels } from '../../i18n/fr';
+import { Icon } from '../../ui/Icon';
 
 export function BestTab({ rows, dragon, platform }: { rows: GameRow[]; dragon: DataDragon; platform: string }) {
   const scored = useMemo(() => scoreGames(rows), [rows]);
   const now = Date.now();
-  if (!scored) return <EmptyState message={`${labels.best.notEnough} (${rows.filter((r) => !r.remake).length}/${MIN_BASELINE_GAMES})`} />;
+  if (!scored) return <EmptyState icon="trophy" message={`${labels.best.notEnough} (${rows.filter((r) => !r.remake).length}/${MIN_BASELINE_GAMES})`} />;
   const top = [...scored].sort((a, b) => b.score - a.score).slice(0, 20);
   return (
     <>
-      <h2 title={SCORE_FORMULA}>{labels.best.title}</h2>
-      <details className="card">
+      <h2 className="section-title"><Icon name="trophy" size={18} />{labels.best.title}</h2>
+      <details className="glass card card--tight formula">
         <summary>{labels.best.formulaTitle}</summary>
-        <p className="muted">{SCORE_FORMULA}</p>
+        <p className="muted small">{SCORE_FORMULA}</p>
       </details>
-      <div className="list">
-        {top.map(({ row, score }) => (
-          <div key={row.matchId} className="list__item" title={SCORE_FORMULA}>
-            <MatchRow row={row} dragon={dragon} now={now} score={score} href={`/match/${platform}/${row.matchId}`} />
+      <div className="stack">
+        {top.map(({ row, score }, i) => (
+          <div key={row.matchId} className="reveal best-row" style={{ '--i': Math.min(i, 10) } as React.CSSProperties}>
+            <span className="best-row__rank">{i + 1}</span>
+            <div className="grow"><MatchRow row={row} dragon={dragon} now={now} score={score} scoreHint={SCORE_FORMULA} href={`/match/${platform}/${row.matchId}`} /></div>
           </div>
         ))}
       </div>

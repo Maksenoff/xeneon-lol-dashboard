@@ -162,3 +162,12 @@ backend verts à chaque étape.
 | Profil déjà en cache | < 300 ms | non mesuré en conditions réelles (nécessite une clé Riot) : tout vient de SQLite local, sans requête réseau |
 
 La RAM est à la limite du budget : une page de profil chargée coûtera davantage (liste, images).
+
+## 10. Design (liquid glass)
+
+- **Jetons** : tout le style passe par `desktop/src/styles/tokens.css` (couleurs, verre, ombres, courbes, durées). Fichiers : `base.css` (structure, fond ambiant), `components.css` (verre, boutons, onglets, infobulles…), `screens.css` / `screens-2.css` (écrans).
+- **Verre** : `.glass` (flou + reflet spéculaire + ombres) pour les cartes, `.glass-lite` (translucide sans flou) pour les longues listes, afin de garder le défilement fluide.
+- **Primitives** (`desktop/src/ui/`) : `Tooltip` (portail, survol et clavier, repositionnement dans la fenêtre), `GameIcons` (objets, runes, sorts, champions avec détails Data Dragon), `RankEmblem`, `RoleIcon`, `Tabs` (indicateur glissant), `VirtualList` (défile avec la page), `AnimatedNumber`.
+- **Descriptions Data Dragon** : transformées par `parseDdHtml` (liste blanche, jamais de HTML injecté).
+- **Responsive** : fenêtre minimale 760 px ; requêtes de conteneur pour les lignes de parties et la grille des joueurs (les colonnes se retirent par ordre d'importance).
+- **Mouvement** : `prefers-reduced-motion` désactive toutes les animations.

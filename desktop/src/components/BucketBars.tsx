@@ -11,11 +11,11 @@ export function BucketBars({ items }: { items: Array<{ label: string; bucket: Bu
           <div className="bars__label">{label}</div>
           {bucket.enough && bucket.winrate !== null ? (
             <>
-              <div className="bars__track"><div className="bars__fill" style={{ width: `${pct(bucket.winrate)}%` }} /></div>
-              <div className="bars__value">{pct(bucket.winrate)} % <span className="muted small">({bucket.games})</span></div>
+              <div className="bars__track"><div className={`bars__fill ${bucket.winrate >= 0.5 ? 'bars__fill--win' : 'bars__fill--loss'}`} style={{ width: `${pct(bucket.winrate)}%` }} /></div>
+              <div className="bars__value">{pct(bucket.winrate)} % <span className="faint xs">({bucket.games})</span></div>
             </>
           ) : (
-            <div className="bars__value muted small">
+            <div className="bars__value bars__value--wide faint xs">
               {bucket.games > 0 ? `${labels.habits.notEnough(MIN_SAMPLE)} · ${labels.habits.games(bucket.games)}` : labels.habits.notEnough(MIN_SAMPLE)}
             </div>
           )}

@@ -87,3 +87,16 @@ describe('rôles « Invalid » renvoyés par Riot', () => {
     expect(team.map((p) => p.position)).toEqual(['TOP', 'TOP', 'MIDDLE', null, null]);
   });
 });
+
+import { rankProgress } from '../src/domain/rank.js';
+
+describe('rankProgress', () => {
+  it('vers la division suivante, puis le palier suivant, puis Maître', () => {
+    expect(rankProgress('EMERALD', 'II', 82)).toEqual({ pct: 82, apex: false, next: 'Émeraude I', lpToNext: 18 });
+    expect(rankProgress('EMERALD', 'I', 18)).toMatchObject({ next: 'Diamant IV', lpToNext: 82 });
+    expect(rankProgress('DIAMOND', 'I', 50)).toMatchObject({ next: 'Maître' });
+  });
+  it('apex : pas de progression chiffrée', () => {
+    expect(rankProgress('MASTER', 'I', 240)).toEqual({ pct: 100, apex: true, next: null, lpToNext: null });
+  });
+});

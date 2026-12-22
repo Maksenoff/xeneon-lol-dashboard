@@ -1,9 +1,10 @@
 /** Tous les libellés de l'interface. Pour ajouter l'anglais : dupliquer ce fichier en `en.ts` et choisir à l'exécution. */
 export const t = {
   appName: 'Xeneon LoL',
-  nav: { search: 'Recherche', settings: 'Réglages', about: 'À propos' },
+  nav: { search: 'Recherche', settings: 'Réglages', about: 'À propos', keyOk: 'Clé active', keyMissing: 'Clé manquante' },
   search: {
     title: 'Rechercher un joueur',
+    subtitle: 'Statistiques, habitudes, meilleures parties et partie en cours — à partir des données officielles de Riot.',
     placeholder: 'Nom#TAG',
     region: 'Région',
     submit: 'Rechercher',
@@ -43,6 +44,7 @@ export const t = {
     keyBadFormat: 'Format invalide : une clé Riot commence par « RGAPI- ».',
     keyExpired: 'Clé expirée ou refusée : à régénérer sur developer.riotgames.com.',
     keyUnknown: 'Clé inconnue de Riot (401) : vérifie qu’elle est complète.',
+    prefsTitle: 'Préférences',
     accountTitle: 'Mon compte',
     myRiotId: 'Mon Riot ID',
     myPlatform: 'Ma région par défaut',
@@ -161,7 +163,7 @@ export const labels = {
 
 export const matchLabels = {
   title: 'Post-game',
-  back: '← Retour',
+  back: 'Retour',
   loading: 'Chargement de la partie…',
   blue: 'Équipe bleue',
   red: 'Équipe rouge',
@@ -180,10 +182,15 @@ export const matchLabels = {
   keyPoints: 'Points clés',
   rules: 'Règles de calcul',
   rank: 'Rang',
+  score: 'Score',
   columns: { player: 'Joueur', kda: 'KDA', cs: 'CS', damage: 'Dégâts', share: 'Part', gold: 'Or', vision: 'Vision', kp: 'KP', items: 'Objets' },
   duelStats: { kda: 'KDA', damage: 'Dégâts/min', kp: 'Participation', csPerMin: 'CS/min', gold: 'Or', vision: 'Vision/min' },
   objectiveKinds: { dragon: 'Dragon', herald: 'Héraut', baron: 'Nashor', grubs: 'Larves du Néant', tower: 'Tour', inhibitor: 'Inhibiteur' },
   skillSlots: ['', 'A', 'Z', 'E', 'R'],
+  teamStats: { kills: 'Kills', gold: 'Or', damage: 'Dégâts', towers: 'Tours', dragons: 'Dragons', barons: 'Nashors', heralds: 'Hérauts', grubs: 'Larves', inhibitors: 'Inhibiteurs', bans: 'Bannissements' },
+  mvp: 'MVP',
+  ace: 'ACE',
+  patch: (v: string) => `Patch ${v}`,
   keyPoint: {
     first_blood: (who: string) => `Premier sang${who ? ` : ${who}` : ''}`,
     max_lead: (team: string, gold: number) => `Plus gros écart d’or : ${team} +${gold.toLocaleString('fr-FR')}`,
@@ -206,6 +213,10 @@ export const liveLabels = {
   stopWatch: 'Arrêter la surveillance',
   paused: 'Surveillance en pause (fenêtre masquée). Active « continuer en arrière-plan » dans les Réglages pour qu’elle continue.',
   gameFound: 'Partie trouvée.',
+  liveBadge: 'En direct',
+  avgRank: 'Rang moyen',
+  bans: 'Bannissements',
+  masteryLevel: (lvl: number, pts: string) => `Maîtrise ${lvl} · ${pts} pts`,
   queue: 'File',
   elapsed: (m: number) => `${m} min de jeu`,
   loading: 'Chargement du lobby…',

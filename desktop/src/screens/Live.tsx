@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useRoute } from 'wouter';
 import {
-  Priority, computeTags, estimateRoles, formatPoints, getAccountByRiotId, getLeagueEntries, getMasteryByChampion, isPlatform, parseRiotId, queueLabel,
-  rankLabel, recentStats, regionOf, roleOrder, syncHistory,
+  Priority, absoluteLp, computeTags, estimateRoles, formatPoints, getAccountByRiotId, getLeagueEntries, getMasteryByChampion, isPlatform, parseRiotId, queueLabel,
+  rankFromAbsolute, rankLabel, recentStats, regionOf, roleOrder, syncHistory,
   type CurrentGameInfo, type CurrentGameParticipant, type DataDragon, type GameRow, type LeagueEntryDto, type Platform, type RiotId,
 } from '@xeneon/core';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { Skeleton } from '../components/Skeleton';
-import { pct } from '../format';
+import { formatDuration, pct } from '../format';
 import { labels, liveLabels as L, t } from '../i18n/fr';
 import { loadPlayerRows, matchStore, vsChampion, type VsStats } from '../platform/db';
 import { riotClient } from '../platform/services';
@@ -16,6 +16,11 @@ import { RANK_TTL_MS } from '../profile/loadProfile';
 import { useSettings } from '../store/settings';
 import { useDragon } from '../useDragon';
 import { useLiveGame, WATCH_INTERVAL_S } from '../useLiveGame';
+import { ChampionIcon, RuneIcon, SpellIcon } from '../ui/GameIcons';
+import { Icon } from '../ui/Icon';
+import { RankEmblem } from '../ui/RankEmblem';
+import { RoleIcon } from '../ui/RoleIcon';
+import { Tooltip } from '../ui/Tooltip';
 
 function safeDecode(s: string): string {
   try {
@@ -54,22 +59,26 @@ function LiveGame({ platform, id }: { platform: Platform; id: RiotId }) {
   const { state, check, watching, setWatching, paused } = useLiveGame(platform, id);
   const { dragon } = useDragon();
   return (
-    <div className="container">
-      <h1>{L.title} <span className="muted small">{id.gameName}#{id.tagLine}</span></h1>
-      {state.status === 'checking' && <div className="card" aria-busy="true"><Skeleton height="var(--space-6)" /><p className="muted small">{L.checking}</p></div>}
+    <>
+      <div className="page-head reveal">
+        <h1>{L.title}</h1>
+        <span className="chip">{id.gameName}#{id.tagLine}</span>
+      </div>
+      {state.status === 'checking' && <div className="glass card" aria-busy="true"><Skeleton height="2rem" /><p className="muted small" style={{ marginTop: 12 }}>{L.checking}</p></div>}
       {state.status === 'error' && <ErrorState message={state.message} onRetry={() => void check()} />}
       {state.status === 'idle' && (
-        <div className="card">
-          <p>{L.notInGame}</p>
-          <div className="row">
-            <button onClick={() => void check()}>{L.recheck}</button>
-            <button className={watching ? '' : 'primary'} onClick={() => setWatching(!watching)}>{watching ? L.stopWatch : L.watch}</button>
+        <div className="glass card idle reveal">
+          <div className="idle__icon"><Icon name="live" size={30} /></div>
+          <h2>{L.notInGame}</h2>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="btn" onClick={() => void check()}><Icon name="refresh" size={15} />{L.recheck}</button>
+            <button className={`btn${watching ? '' : ' btn--primary'}`} onClick={() => setWatching(!watching)}><Icon name="eye" size={15} />{watching ? L.stopWatch : L.watch}</button>
           </div>
-          {watching && <p className="muted small">{L.watching(WATCH_INTERVAL_S)}{paused && ` — ${L.paused}`}</p>}
+          {watching && <p className="muted small" style={{ marginTop: 12 }}><span className="live-dot" /> {L.watching(WATCH_INTERVAL_S)}{paused && ` — ${L.paused}`}</p>}
         </div>
       )}
       {state.status === 'live' && <Lobby platform={platform} game={state.game} viewedPuuid={state.puuid} dragon={dragon} />}
-    </div>
+    </>
   );
 }
 
@@ -85,18 +94,31 @@ function mainRoleOn(rows: GameRow[] | undefined, championId: number): string | n
   return count(rows.filter((r) => r.championId === championId)) ?? count(rows);
 }
 
+/** Chrono de la partie : repart de la durée annoncée par Riot et avance chaque seconde. */
+function useGameClock(startLength: number): number {
+  const [t0] = useState(() => Date.now());
+  const [now, setNow] = useState(t0);
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(i);
+  }, []);
+  return startLength + Math.floor((now - t0) / 1000);
+}
+
 function Lobby({ platform, game, viewedPuuid, dragon }: { platform: Platform; game: CurrentGameInfo; viewedPuuid: string; dragon: DataDragon }) {
   const players = game.participants;
   const [rows, setRows] = useState<Rows>({});
+  const [ranks, setRanks] = useState<Record<string, LeagueEntryDto | null>>({});
   const myPuuid = useMyPuuid();
   const [analyzeAll, setAnalyzeAll] = useState(0);
+  const clock = useGameClock(game.gameLength ?? 0);
 
   const reloadRows = useCallback(async (puuid: string) => {
     const r = await loadPlayerRows(puuid);
     setRows((prev) => ({ ...prev, [puuid]: r }));
   }, []);
+  const onRank = useCallback((puuid: string, e: LeagueEntryDto | null) => setRanks((m) => (m[puuid] === e ? m : { ...m, [puuid]: e })), []);
 
-  // Parties déjà connues localement (aucune requête Riot).
   useEffect(() => {
     for (const p of players) if (p.puuid) void reloadRows(p.puuid);
   }, [players, reloadRows]);
@@ -112,70 +134,99 @@ function Lobby({ platform, game, viewedPuuid, dragon }: { platform: Platform; ga
       .sort((a, b) => roleOrder(a.role, a.i) - roleOrder(b.role, b.i)),
   );
   const myTeam = players.find((p) => p.puuid === myPuuid)?.teamId;
+  const bans = (team: number) => (game.bannedChampions ?? []).filter((b) => b.teamId === team && b.championId > 0).sort((a, b) => a.pickTurn - b.pickTurn);
+
+  const avg = (team: number) => {
+    const vals = players
+      .filter((p) => p.teamId === team && p.puuid && ranks[p.puuid])
+      .map((p) => absoluteLp(ranks[p.puuid!]!.tier, ranks[p.puuid!]!.rank, ranks[p.puuid!]!.leaguePoints))
+      .filter((v): v is number => v !== null);
+    return vals.length ? { ...rankFromAbsolute(vals.reduce((a, b) => a + b, 0) / vals.length), n: vals.length } : null;
+  };
 
   return (
     <>
-      <div className="card row">
-        <span>{queueLabel(game.gameQueueConfigId ?? 0)}</span>
-        {game.gameLength !== undefined && game.gameLength > 0 && <span className="muted">{L.elapsed(Math.floor(game.gameLength / 60))}</span>}
-        <span className="nav__spacer" />
-        <button onClick={() => setAnalyzeAll((n) => n + 1)} title={L.historyCost}>{L.loadHistoryAll}</button>
-      </div>
+      <section className="glass card live-head reveal">
+        <span className="chip chip--loss"><span className="live-dot" />{L.liveBadge}</span>
+        <strong>{queueLabel(game.gameQueueConfigId ?? 0)}</strong>
+        <span className="live-timer"><Icon name="clock" size={15} />{formatDuration(clock)}</span>
+        <span className="grow" />
+        <Tooltip content={L.historyCost}><button className="btn btn--sm" onClick={() => setAnalyzeAll((n) => n + 1)}><Icon name="chart" size={14} />{L.loadHistoryAll}</button></Tooltip>
+      </section>
       {!myPuuid && <p className="muted small">{L.noMine}</p>}
-      <div className="grid-2">
-        {teams.map((team, ti) => (
-          <section key={ti}>
-            <h2>{ti === 0 ? L.blue : L.red}</h2>
-            {team.map(({ p, role, i }) => (
-              <PlayerCard
-                key={`${p.puuid ?? 'hidden'}-${i}`}
-                platform={platform}
-                p={p}
-                role={role}
-                dragon={dragon}
-                rows={p.puuid ? rows[p.puuid] : undefined}
-                myPuuid={myPuuid}
-                showVsMe={!!myPuuid && p.puuid !== myPuuid && (myTeam === undefined || p.teamId !== myTeam)}
-                onHistory={reloadRows}
-                analyzeSignal={analyzeAll}
-                isViewed={p.puuid === viewedPuuid}
-              />
-            ))}
-          </section>
-        ))}
+      <div className="grid-2 teams">
+        {teams.map((team, ti) => {
+          const a = avg(ti === 0 ? 100 : 200);
+          return (
+            <section key={ti} className="team-col">
+              <header className={`team-col__head team-col__head--${ti === 0 ? 'blue' : 'red'}`}>
+                <h2>{ti === 0 ? L.blue : L.red}</h2>
+                {a && (
+                  <Tooltip content={`${L.avgRank} (${a.n} joueurs classés)`}>
+                    <span className="chip"><RankEmblem tier={a.tier} size={20} />{rankLabel(a.tier, a.division)}</span>
+                  </Tooltip>
+                )}
+                <span className="grow" />
+                {bans(ti === 0 ? 100 : 200).map((b) => <ChampionIcon key={b.pickTurn} dragon={dragon} championId={b.championId} size={22} />)}
+              </header>
+              {team.map(({ p, role, i }, k) => (
+                <PlayerCard
+                  key={`${p.puuid ?? 'hidden'}-${i}`}
+                  index={k}
+                  platform={platform}
+                  p={p}
+                  role={role}
+                  dragon={dragon}
+                  rows={p.puuid ? rows[p.puuid] : undefined}
+                  myPuuid={myPuuid}
+                  showVsMe={!!myPuuid && p.puuid !== myPuuid && (myTeam === undefined || p.teamId !== myTeam)}
+                  onHistory={reloadRows}
+                  onRank={onRank}
+                  analyzeSignal={analyzeAll}
+                  isViewed={p.puuid === viewedPuuid}
+                />
+              ))}
+            </section>
+          );
+        })}
       </div>
     </>
   );
 }
 
-function PlayerCard({ platform, p, role, dragon, rows, myPuuid, showVsMe, onHistory, analyzeSignal, isViewed }: {
-  platform: Platform; p: CurrentGameParticipant; role: string | null; dragon: DataDragon; rows: GameRow[] | undefined;
-  myPuuid: string | null; showVsMe: boolean; onHistory: (puuid: string) => Promise<void>; analyzeSignal: number; isViewed: boolean;
+function PlayerCard({ index, platform, p, role, dragon, rows, myPuuid, showVsMe, onHistory, onRank, analyzeSignal, isViewed }: {
+  index: number; platform: Platform; p: CurrentGameParticipant; role: string | null; dragon: DataDragon; rows: GameRow[] | undefined;
+  myPuuid: string | null; showVsMe: boolean; onHistory: (puuid: string) => Promise<void>; onRank: (puuid: string, e: LeagueEntryDto | null) => void;
+  analyzeSignal: number; isViewed: boolean;
 }) {
   const negative = useSettings((s) => s.settings.tags_negative);
   const [rank, setRank] = useState<LeagueEntryDto | null | undefined>(undefined);
-  const [mastery, setMastery] = useState<number | null | undefined>(undefined);
+  const [mastery, setMastery] = useState<{ level: number; points: number } | null | undefined>(undefined);
   const [vs, setVs] = useState<VsStats | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const puuid = p.puuid || null;
   const champName = dragon.championName(p.championId) ?? `#${p.championId}`;
 
-  // Rang et maîtrise : « écran affiché » (2 requêtes par joueur, mises en cache).
   useEffect(() => {
     if (!puuid || p.bot) return;
     let live = true;
     getLeagueEntries(riotClient, platform, puuid, Priority.Visible, RANK_TTL_MS)
-      .then((e) => live && setRank(e.find((x) => x.queueType === 'RANKED_SOLO_5x5') ?? null))
+      .then((e) => {
+        const solo = e.find((x) => x.queueType === 'RANKED_SOLO_5x5') ?? null;
+        if (live) {
+          setRank(solo);
+          onRank(puuid, solo);
+        }
+      })
       .catch(() => live && setRank(null));
     getMasteryByChampion(riotClient, platform, puuid, p.championId, Priority.Visible)
-      .then((m) => live && setMastery(m ? m.championPoints : null))
+      .then((m) => live && setMastery(m ? { level: m.championLevel, points: m.championPoints } : null))
       .catch(() => live && setMastery(undefined));
     return () => {
       live = false;
     };
-  }, [platform, puuid, p.championId, p.bot]);
+  }, [platform, puuid, p.championId, p.bot, onRank]);
 
-  // Mon historique contre ce champion : calculé en local depuis mes parties.
   useEffect(() => {
     if (!showVsMe || !myPuuid) return setVs(null);
     void vsChampion(myPuuid, p.championId).then(setVs);
@@ -188,7 +239,7 @@ function PlayerCard({ platform, p, role, dragon, rows, myPuuid, showVsMe, onHist
       await syncHistory({ client: riotClient, store: matchStore, platform, region: regionOf(platform), puuid, target: 10, firstBatch: 10, concurrency: 2 });
       await onHistory(puuid);
     } catch {
-      /* l'erreur est visible via les statistiques manquantes ; la clé invalide est signalée ailleurs */
+      /* clé invalide : signalée ailleurs ; ici on laisse simplement les statistiques vides */
     } finally {
       setAnalyzing(false);
     }
@@ -208,7 +259,7 @@ function PlayerCard({ platform, p, role, dragon, rows, myPuuid, showVsMe, onHist
           championName: champName,
           rank: rank ? { tier: rank.tier, division: rank.rank, wins: rank.wins, losses: rank.losses, hotStreak: !!rank.hotStreak, veteran: !!rank.veteran, freshBlood: !!rank.freshBlood } : null,
           masteryLoaded: mastery !== undefined,
-          masteryPoints: mastery ?? null,
+          masteryPoints: mastery?.points ?? null,
           recent,
           position: role,
         },
@@ -218,53 +269,71 @@ function PlayerCard({ platform, p, role, dragon, rows, myPuuid, showVsMe, onHist
   );
 
   const [name, tag] = (p.riotId ?? '').split('#');
-  const spells = [p.spell1Id, p.spell2Id].map((s) => (s ? dragon.imageUrls.spell(s) : null));
-  const keystone = p.perks?.perkIds[0] ? dragon.imageUrls.rune(p.perks.perkIds[0]) : null;
-  const subStyle = p.perks?.perkSubStyle ? dragon.imageUrls.rune(p.perks.perkSubStyle) : null;
   const champRows = rows?.filter((r) => r.championId === p.championId && !r.remake) ?? [];
   const champWr = champRows.length ? champRows.filter((r) => r.win).length / champRows.length : null;
-  const opponent = champName;
+  const games = rank ? rank.wins + rank.losses : 0;
 
   return (
-    <div className={`card live-card${isViewed ? ' live-card--viewed' : ''}`}>
-      <div className="live-card__head">
-        <img className="champ-icon" src={dragon.imageUrls.champion(p.championId) ?? undefined} alt="" width={40} height={40} />
-        <div className="live-card__title">
-          <div><strong>{p.bot ? L.bot : puuid ? (name ?? '?') : L.hidden}</strong>{tag && <span className="muted"> #{tag}</span>}</div>
-          <div className="muted small">{champName}{role && ` · ${labels.roles[role]} (${L.roleEstimated})`}</div>
-        </div>
-        <div className="runes-grid">
-          {spells.map((u, i) => <img key={i} className="spell-icon" src={u ?? undefined} alt="" />)}
-          {keystone && <img className="spell-icon" src={keystone} alt="" />}
-          {subStyle && <img className="spell-icon" src={subStyle} alt="" />}
+    <article className={`glass pcard interactive reveal${isViewed ? ' pcard--viewed' : ''}`} style={{ '--i': index } as React.CSSProperties}>
+      <div className="pcard__head">
+        <ChampionIcon dragon={dragon} championId={p.championId} size={52} />
+        <div className="pcard__pair"><SpellIcon dragon={dragon} spellId={p.spell1Id} size={23} /><SpellIcon dragon={dragon} spellId={p.spell2Id} size={23} /></div>
+        <div className="pcard__pair"><RuneIcon dragon={dragon} runeId={p.perks?.perkIds[0]} size={23} /><RuneIcon dragon={dragon} runeId={p.perks?.perkSubStyle} size={23} /></div>
+        <div className="grow">
+          <div className="truncate"><strong>{p.bot ? L.bot : puuid ? (name ?? '?') : L.hidden}</strong>{tag && <span className="faint">#{tag}</span>}</div>
+          <div className="xs muted truncate row" style={{ gap: 5, flexWrap: 'nowrap' }}>
+            {role && <Tooltip content={L.roleEstimated}><span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}><RoleIcon role={role} size={14} />{labels.roles[role]}</span></Tooltip>}
+            <span>{champName}</span>
+          </div>
         </div>
       </div>
 
       {puuid && !p.bot ? (
-        <div className="live-card__body small">
-          <div>
-            {rank === undefined ? <span className="muted">…</span> : rank ? (
-              <><strong>{rankLabel(rank.tier, rank.rank)} {rank.leaguePoints} LP</strong> <span className="muted">· {L.season(pct(rank.wins / Math.max(1, rank.wins + rank.losses)), rank.wins + rank.losses)}</span></>
-            ) : <span className="muted">{L.unranked}</span>}
+        <div className="pcard__body">
+          <div className="pcard__rank">
+            <RankEmblem tier={rank?.tier} size={44} />
+            <div className="grow">
+              {rank === undefined ? <Skeleton width="60%" height="1rem" /> : rank ? (
+                <>
+                  <div><strong>{rankLabel(rank.tier, rank.rank)}</strong> <span className="muted">{rank.leaguePoints} LP</span></div>
+                  <div className="xs muted">{L.season(pct(rank.wins / Math.max(1, games)), games)}</div>
+                  <div className="meter" style={{ marginTop: 4 }}><div className={`meter__fill ${rank.wins / Math.max(1, games) >= 0.5 ? 'meter__fill--win' : ''}`} style={{ width: `${pct(rank.wins / Math.max(1, games))}%` }} /></div>
+                </>
+              ) : <div className="muted">{L.unranked}</div>}
+            </div>
           </div>
-          <div className="muted">{mastery === undefined ? '…' : mastery === null ? L.masteryNone : L.mastery(formatPoints(mastery))}</div>
-          <div className="muted">{recent && recent.winrate !== null ? L.recent(pct(recent.winrate), recent.games) : L.recentNone}</div>
-          <div className="muted">{champRows.length > 0 && champWr !== null ? L.onChampion(champRows.length, pct(champWr)) : L.onChampionNone}</div>
+
+          <div className="pcard__facts xs">
+            <Tooltip content={mastery ? L.masteryLevel(mastery.level, mastery.points.toLocaleString('fr-FR')) : undefined}>
+              <span className="chip chip--gold"><Icon name="trophy" size={12} />{mastery === undefined ? '…' : mastery === null ? L.masteryNone : `M${mastery.level} · ${formatPoints(mastery.points)}`}</span>
+            </Tooltip>
+            <span className="chip"><Icon name="chart" size={12} />{recent && recent.winrate !== null && recent.games >= 3 ? L.recent(pct(recent.winrate), recent.games) : L.recentNone}</span>
+            <span className="chip">{champRows.length > 0 && champWr !== null ? L.onChampion(champRows.length, pct(champWr)) : L.onChampionNone}</span>
+          </div>
+
           {showVsMe && vs && (
-            <div>
-              {vs.games > 0 ? L.vsMe(opponent, vs.games, vs.wins) : L.vsMeNone(opponent)}
-              {vs.laneGames > 0 && <span className="muted"> — {L.vsMeLane(vs.laneGames, vs.laneWins)}</span>}
+            <div className="pcard__vs xs">
+              <Icon name="swords" size={13} />
+              <span>{vs.games > 0 ? L.vsMe(champName, vs.games, vs.wins) : L.vsMeNone(champName)}{vs.laneGames > 0 && <span className="muted"> — {L.vsMeLane(vs.laneGames, vs.laneWins)}</span>}</span>
             </div>
           )}
-          <div className="live-card__tags">
-            {tags.map((tg) => <span key={tg.id} className={`chip chip--${tg.tone}`} title={`${tg.title} — ${tg.explain} ${tg.hint}`}>{tg.label}</span>)}
-          </div>
-          <div className="row">
-            <button onClick={() => void analyze()} disabled={analyzing} title={L.historyCost}>{analyzing ? L.loadingHistory : L.loadHistory}</button>
-            {p.riotId && <Link to={`/summoner/${platform}/${encodeURIComponent(p.riotId)}`}>{L.openProfile}</Link>}
+
+          {tags.length > 0 && (
+            <div className="pcard__tags">
+              {tags.map((tg) => (
+                <Tooltip key={tg.id} content={<><div className="tt__title">{tg.title}</div><div className="tt__body">{tg.explain}</div><div className="tt__sub" style={{ marginTop: 6 }}>{tg.hint}</div></>}>
+                  <span className={`chip chip--${tg.tone}`}>{tg.label}</span>
+                </Tooltip>
+              ))}
+            </div>
+          )}
+
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn btn--sm" onClick={() => void analyze()} disabled={analyzing}><Icon name={analyzing ? 'refresh' : 'chart'} size={14} className={analyzing ? 'spin' : undefined} />{analyzing ? L.loadingHistory : L.loadHistory}</button>
+            {p.riotId && <Link className="btn btn--sm btn--ghost" to={`/summoner/${platform}/${encodeURIComponent(p.riotId)}`}>{L.openProfile}<Icon name="chevron" size={13} /></Link>}
           </div>
         </div>
-      ) : <EmptyState message={p.bot ? L.bot : L.hidden} />}
-    </div>
+      ) : <EmptyState icon="user" message={p.bot ? L.bot : L.hidden} />}
+    </article>
   );
 }

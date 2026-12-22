@@ -13,10 +13,13 @@
     "windows": [
       {
         "title": "Xeneon LoL",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 900,
-        "minHeight": 600
+        "width": 1280,
+        "height": 860,
+        "minWidth": 760,
+        "minHeight": 560,
+        "theme": "Dark",
+        "backgroundColor": "#060a13",
+        "center": true
       }
     ],
     "security": {
@@ -25,7 +28,14 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ]
   }
 }

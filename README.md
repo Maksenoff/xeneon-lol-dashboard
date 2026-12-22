@@ -61,6 +61,8 @@ Widgets: package with the official Corsair CLI (`npx icuewidget-cli package widg
 
 A lightweight Windows app (Tauri 2 + React) in the spirit of OP.GG / Porofessor: type `Name#TAG`, get stats, habits, best games, post-game analysis and the live game of any player. Official Riot API and Data Dragon only — no scraping. The Xeneon backend and widgets are unaffected.
 
+Design: "liquid glass" (translucent blurred surfaces, ambient background, smooth motion), responsive from 760 px, rich tooltips on every item, rune, summoner spell and champion (official Data Dragon descriptions), official ranked emblems.
+
 Features: profile (overview by session, champions, play habits with minimum-sample thresholds, transparent "best games" score, LP curve for followed accounts), post-game (10 players, lane duels, compact timeline, key points with visible rules), live game (Spectator-V5, role-sorted lobby, neutral tags on by default and negative tags opt-in, your own history against each champion), two-player comparison (common champions and common matches), settings (API key in the Windows credential vault, default account, cache, autostart).
 
 The Riot API key is entered in **Settings**, stored in the Windows Credential Manager and injected by the Rust side only; the web view never sees it. The Rust side only reaches `*.api.riotgames.com` and `ddragon.leagueoflegends.com`.

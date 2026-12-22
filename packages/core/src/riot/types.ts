@@ -50,7 +50,16 @@ export interface MatchDto {
     gameVersion?: string;
     endOfGameResult?: string;
     participants: ParticipantDto[];
+    teams?: TeamDto[];
   };
+}
+
+/** Équipe d'une partie : bannissements et objectifs pris (Match-V5). */
+export interface TeamDto {
+  teamId: number;
+  win?: boolean;
+  bans?: Array<{ championId: number; pickTurn: number }>;
+  objectives?: Partial<Record<'baron' | 'champion' | 'dragon' | 'horde' | 'inhibitor' | 'riftHerald' | 'tower', { first: boolean; kills: number }>>;
 }
 
 /** League-V4 entries/by-puuid. */

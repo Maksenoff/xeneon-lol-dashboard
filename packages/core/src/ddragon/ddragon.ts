@@ -16,31 +16,71 @@ export interface ChampionInfo {
   /** Clé d'image (« MonkeyKing »). */
   key: string;
   name: string;
+  /** « le Roi Singe » */
+  title?: string;
+  /** Rôles Riot : Fighter, Mage, Marksman… */
+  tags?: string[];
+  /** Ressource : Mana, Énergie… */
+  resource?: string;
+  /** Difficulté 1..10 et notes d'attaque/défense/magie 1..10. */
+  info?: { attack: number; defense: number; magic: number; difficulty: number };
+  stats?: { hp: number; armor: number; spellblock: number; attackdamage: number; movespeed: number; attackrange: number };
 }
 export interface SpellInfo {
   /** Identifiant d'image (« SummonerFlash »). */
   key: string;
   name: string;
+  description?: string;
+  /** Temps de recharge en secondes (« 300 »). */
+  cooldown?: string;
 }
 export interface ItemInfo {
   name: string;
+  /** Résumé d'une ligne. */
+  plaintext?: string;
+  /** Description officielle, en pseudo-HTML (voir `parseDdHtml`). */
+  description?: string;
+  gold?: { base: number; total: number; sell: number; purchasable: boolean };
 }
 export interface RuneInfo {
   name: string;
   /** Chemin relatif de l'icône (`perk-images/Styles/...`). */
   icon: string;
+  /** Description courte et longue (pseudo-HTML). */
+  shortDesc?: string;
+  longDesc?: string;
+  /** true pour une branche (Précision, Domination…). */
+  isStyle?: boolean;
 }
 
 interface ChampionJson {
-  data: Record<string, { id: string; key: string; name: string }>;
+  data: Record<
+    string,
+    {
+      id: string;
+      key: string;
+      name: string;
+      title?: string;
+      tags?: string[];
+      partype?: string;
+      info?: ChampionInfo['info'];
+      stats?: Record<string, number>;
+    }
+  >;
 }
 interface SummonerJson {
-  data: Record<string, { id: string; key: string; name: string }>;
+  data: Record<string, { id: string; key: string; name: string; description?: string; cooldownBurn?: string }>;
 }
 interface ItemJson {
-  data: Record<string, { name: string }>;
+  data: Record<string, { name: string; plaintext?: string; description?: string; gold?: ItemInfo['gold'] }>;
 }
-interface RunesJson extends Array<{ id: number; name: string; icon: string; slots: Array<{ runes: Array<{ id: number; name: string; icon: string }> }> }> {}
+interface RunesJson
+  extends Array<{
+    id: number;
+    name: string;
+    icon: string;
+    slots: Array<{ runes: Array<{ id: number; name: string; icon: string; shortDesc?: string; longDesc?: string }> }>;
+  }> {}
 
 export class DataDragon {
   private version: string | null = null;
@@ -170,13 +210,31 @@ export class DataDragon {
       this.fetchJson<RunesJson>(`${base}/runesReforged.json`, Infinity),
     ]);
 
-    this.champions = new Map(Object.values(champs.data).map((c) => [Number(c.key), { key: c.id, name: c.name }]));
-    this.spells = new Map(Object.values(spells.data).map((s) => [Number(s.key), { key: s.id, name: s.name }]));
-    this.items = new Map(Object.entries(items.data).map(([id, i]) => [Number(id), { name: i.name }]));
+    this.champions = new Map(
+      Object.values(champs.data).map((c) => {
+        const st = c.stats;
+        return [
+          Number(c.key),
+          {
+            key: c.id,
+            name: c.name,
+            title: c.title,
+            tags: c.tags,
+            resource: c.partype,
+            info: c.info,
+            stats: st
+              ? { hp: st.hp ?? 0, armor: st.armor ?? 0, spellblock: st.spellblock ?? 0, attackdamage: st.attackdamage ?? 0, movespeed: st.movespeed ?? 0, attackrange: st.attackrange ?? 0 }
+              : undefined,
+          },
+        ];
+      }),
+    );
+    this.spells = new Map(Object.values(spells.data).map((s) => [Number(s.key), { key: s.id, name: s.name, description: s.description, cooldown: s.cooldownBurn }]));
+    this.items = new Map(Object.entries(items.data).map(([id, i]) => [Number(id), { name: i.name, plaintext: i.plaintext, description: i.description, gold: i.gold }]));
     const runeMap = new Map<number, RuneInfo>();
     for (const style of runes) {
-      runeMap.set(style.id, { name: style.name, icon: style.icon });
-      for (const slot of style.slots) for (const r of slot.runes) runeMap.set(r.id, { name: r.name, icon: r.icon });
+      runeMap.set(style.id, { name: style.name, icon: style.icon, isStyle: true });
+      for (const slot of style.slots) for (const r of slot.runes) runeMap.set(r.id, { name: r.name, icon: r.icon, shortDesc: r.shortDesc, longDesc: r.longDesc });
     }
     this.runes = runeMap;
     this.version = version;

@@ -3,10 +3,11 @@
 ## À faire avant une diffusion publique
 - **Clé de production Riot** : la demande actuelle (App ID 892475) décrit les widgets Xeneon. L'app desktop est un autre produit : modifier la demande ou en déposer une nouvelle (recherche de n'importe quel joueur, stats, live).
 - **Serveur hébergé** : `packages/core` est prêt à tourner côté serveur (ports `HttpTransport`/`Storage`). Migrer `backend/` vers `core` (limiteur, client, domain) et y faire porter la clé de production.
-- **Emblèmes de rang officiels** : l'archive Riot pèse ~64 Mo. Aujourd'hui l'app affiche une pastille de couleur par palier ; prévoir un téléchargement à la demande depuis `static.developer.riotgames.com` (hôte à ajouter à la liste blanche Rust) ou un jeu d'icônes SVG.
 - **Signature du binaire** (SmartScreen) et mises à jour automatiques (`tauri-plugin-updater`).
 
 ## Fonctionnel
+- Emblèmes de rang : les 10 emblèmes officiels (réduits à 256 px, ~570 Ko) sont embarqués dans l'app ; à rafraîchir si Riot publie un nouveau pack.
+- Animations de transition entre écrans partagées (View Transitions API) quand WebView2 les supportera partout.
 - Anglais et autres langues de l'interface (libellés déjà centralisés dans `desktop/src/i18n/fr.ts`).
 - Heatmap et habitudes filtrables par file ; comparaison de plus de deux joueurs.
 - Runes détaillées et arbre complet dans le post-game ; vision (balises) sur la timeline.

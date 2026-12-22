@@ -10,9 +10,16 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
 /// L'index + 1 correspond à `user_version`. NE JAMAIS modifier une migration déjà livrée : en ajouter une.
-const MIGRATIONS: &[&str] = &[
+enum Migration {
+    Sql(&'static str),
+    Func(fn(&rusqlite::Transaction) -> rusqlite::Result<()>),
+}
+
+use Migration::{Func, Sql};
+
+const MIGRATIONS: &[Migration] = &[
     // 1 — socle : réglages, comptes, cache HTTP
-    "
+    Sql("
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE accounts (
       puuid TEXT PRIMARY KEY,
@@ -30,9 +37,9 @@ const MIGRATIONS: &[&str] = &[
       expires_at INTEGER            -- NULL = n'expire jamais
     );
     CREATE INDEX http_cache_expires ON http_cache (expires_at);
-    ",
+    "),
     // 2 — parties (les 10 joueurs de chaque partie) et snapshots de rang
-    "
+    Sql("
     CREATE TABLE matches (
       match_id TEXT PRIMARY KEY,
       platform TEXT NOT NULL,
@@ -85,9 +92,9 @@ const MIGRATIONS: &[&str] = &[
       trigger TEXT NOT NULL
     );
     CREATE INDEX rank_snapshots_lookup ON rank_snapshots (puuid, queue_type, taken_at);
-    ",
+    "),
     // 3 — timelines compactes, favoris, recherches récentes
-    "
+    Sql("
     CREATE TABLE match_timelines (
       match_id TEXT PRIMARY KEY REFERENCES matches (match_id) ON DELETE CASCADE,
       compact_json TEXT NOT NULL,
@@ -107,17 +114,44 @@ const MIGRATIONS: &[&str] = &[
       platform TEXT NOT NULL,
       searched_at INTEGER NOT NULL
     );
-    ",
+    "),
     // 4 — colonnes nécessaires à l'aperçu des parties et aux analyses (objets, multikills, part de dégâts, sorts)
-    "
+    Sql("
     ALTER TABLE match_participants ADD COLUMN items TEXT;           -- JSON [item0..item6]
     ALTER TABLE match_participants ADD COLUMN penta_kills INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE match_participants ADD COLUMN quadra_kills INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE match_participants ADD COLUMN damage_share REAL;
     ALTER TABLE match_participants ADD COLUMN spell1 INTEGER;
     ALTER TABLE match_participants ADD COLUMN spell2 INTEGER;
-    ",
+    "),
+    // 5 — rune principale et branche secondaire (aperçu des parties) ; remplies pour les parties déjà stockées
+    Sql("
+    ALTER TABLE match_participants ADD COLUMN keystone INTEGER;
+    ALTER TABLE match_participants ADD COLUMN rune_style INTEGER;
+    "),
+    Func(backfill_runes),
 ];
+
+/// Relit le JSON brut des parties déjà stockées pour renseigner les runes (une lecture par partie).
+fn backfill_runes(tx: &rusqlite::Transaction) -> rusqlite::Result<()> {
+    let raws: Vec<(String, String)> = {
+        let mut stmt = tx.prepare("SELECT match_id, raw_json FROM matches")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    let mut update = tx.prepare("UPDATE match_participants SET keystone = ?1, rune_style = ?2 WHERE match_id = ?3 AND puuid = ?4")?;
+    for (match_id, raw) in raws {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else { continue };
+        let Some(parts) = v.pointer("/info/participants").and_then(|p| p.as_array()) else { continue };
+        for p in parts {
+            let Some(puuid) = p.get("puuid").and_then(|x| x.as_str()) else { continue };
+            let keystone = p.pointer("/perks/styles/0/selections/0/perk").and_then(|x| x.as_i64());
+            let style = p.pointer("/perks/styles/1/style").and_then(|x| x.as_i64());
+            update.execute(params![keystone, style, match_id, puuid])?;
+        }
+    }
+    Ok(())
+}
 
 pub struct Db(Mutex<Connection>);
 
@@ -127,9 +161,12 @@ fn now_ms() -> i64 {
 
 pub fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
     let current: usize = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize;
-    for (i, sql) in MIGRATIONS.iter().enumerate().skip(current) {
+    for (i, migration) in MIGRATIONS.iter().enumerate().skip(current) {
         let tx = conn.transaction()?;
-        tx.execute_batch(sql)?;
+        match migration {
+            Sql(sql) => tx.execute_batch(sql)?,
+            Func(f) => f(&tx)?,
+        }
         tx.pragma_update(None, "user_version", (i + 1) as i64)?;
         tx.commit()?;
     }
@@ -271,6 +308,34 @@ mod tests {
             let n: i64 = conn.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name = ?1", [table], |r| r.get(0)).unwrap();
             assert_eq!(n, 1, "table {table}");
         }
+    }
+
+    #[test]
+    fn la_migration_5_remplit_les_runes_des_parties_existantes() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        // Base à l'état « version 4 », avec une partie stockée avant l'arrivée des runes.
+        for (i, m) in MIGRATIONS.iter().take(4).enumerate() {
+            if let Sql(sql) = m {
+                conn.execute_batch(sql).unwrap();
+            }
+            conn.pragma_update(None, "user_version", (i + 1) as i64).unwrap();
+        }
+        let raw = r#"{"info":{"participants":[{"puuid":"P","perks":{"styles":[{"selections":[{"perk":8005}]},{"style":8100}]}},{"puuid":"Q"}]}}"#;
+        conn.execute("INSERT INTO matches VALUES ('M1','euw1',420,0,1,1,NULL,?1)", [raw]).unwrap();
+        for puuid in ["P", "Q"] {
+            conn.execute(
+                "INSERT INTO match_participants (match_id,puuid,team_id,champion_id,champion_name,win,remake,kills,deaths,assists,cs,vision,gold,damage)
+                 VALUES ('M1',?1,100,1,'X',1,0,0,0,0,0,0,0,0)",
+                [puuid],
+            )
+            .unwrap();
+        }
+        migrate(&mut conn).unwrap();
+        let get = |p: &str| -> (Option<i64>, Option<i64>) {
+            conn.query_row("SELECT keystone, rune_style FROM match_participants WHERE puuid=?1", [p], |r| Ok((r.get(0)?, r.get(1)?))).unwrap()
+        };
+        assert_eq!(get("P"), (Some(8005), Some(8100)));
+        assert_eq!(get("Q"), (None, None)); // pas de runes dans le JSON : on n'invente rien
     }
 
     #[test]

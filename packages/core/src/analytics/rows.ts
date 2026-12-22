@@ -39,6 +39,9 @@ export interface GameRow {
   items: number[];
   spell1: number | null;
   spell2: number | null;
+  /** Rune principale (ex. Électrocution) et branche secondaire, pour l'aperçu sans rouvrir la partie. */
+  keystone: number | null;
+  runeStyle: number | null;
   riotIdName: string | null;
   riotIdTag: string | null;
 }
@@ -79,6 +82,8 @@ function toRow(match: MatchDto, p: ParticipantDto, teamDamage: Map<number, numbe
     items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5, p.item6].map((i) => i ?? 0),
     spell1: p.summoner1Id ?? null,
     spell2: p.summoner2Id ?? null,
+    keystone: p.perks?.styles?.[0]?.selections?.[0]?.perk ?? null,
+    runeStyle: p.perks?.styles?.[1]?.style ?? null,
     riotIdName: p.riotIdGameName ?? null,
     riotIdTag: p.riotIdTagline ?? null,
   };

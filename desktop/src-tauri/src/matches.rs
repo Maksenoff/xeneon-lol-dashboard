@@ -33,6 +33,8 @@ pub struct RowIn {
     items: Vec<i64>,
     spell1: Option<i64>,
     spell2: Option<i64>,
+    keystone: Option<i64>,
+    rune_style: Option<i64>,
     riot_id_name: Option<String>,
     riot_id_tag: Option<String>,
 }
@@ -83,6 +85,8 @@ pub struct RowOut {
     items: Vec<i64>,
     spell1: Option<i64>,
     spell2: Option<i64>,
+    keystone: Option<i64>,
+    rune_style: Option<i64>,
     riot_id_name: Option<String>,
     riot_id_tag: Option<String>,
 }
@@ -111,8 +115,8 @@ pub fn save_match(conn: &mut Connection, m: &MatchIn) -> rusqlite::Result<()> {
             "INSERT OR REPLACE INTO match_participants
              (match_id, puuid, team_id, champion_id, champion_name, position, win, remake, kills, deaths, assists, cs, vision,
               gold, damage, kill_participation, champ_level, riot_id_name, riot_id_tag, solo_kills, epic_steals,
-              items, penta_kills, quadra_kills, damage_share, spell1, spell2)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27)",
+              items, penta_kills, quadra_kills, damage_share, spell1, spell2, keystone, rune_style)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29)",
         )?;
         for r in &m.rows {
             let items = serde_json::to_string(&r.items).unwrap_or_else(|_| "[]".into());
@@ -120,7 +124,7 @@ pub fn save_match(conn: &mut Connection, m: &MatchIn) -> rusqlite::Result<()> {
                 m.match_id, r.puuid, r.team_id, r.champion_id, r.champion_name, r.position, r.win, r.remake, r.kills,
                 r.deaths, r.assists, r.cs, r.vision, r.gold, r.damage, r.kill_participation, r.champ_level,
                 r.riot_id_name, r.riot_id_tag, r.solo_kills, r.epic_steals, items, r.penta_kills, r.quadra_kills,
-                r.damage_share, r.spell1, r.spell2
+                r.damage_share, r.spell1, r.spell2, r.keystone, r.rune_style
             ])?;
         }
     }
@@ -132,7 +136,7 @@ pub fn rows_for(conn: &Connection, puuid: &str, limit: i64) -> rusqlite::Result<
         "SELECT p.match_id, m.queue_id, m.game_start, m.game_end, m.duration_s, p.puuid, p.team_id, p.win, p.remake,
                 p.champion_id, p.champion_name, p.position, p.kills, p.deaths, p.assists, p.cs, p.vision, p.gold, p.damage,
                 p.kill_participation, p.damage_share, p.champ_level, p.solo_kills, p.epic_steals, p.penta_kills,
-                p.quadra_kills, p.items, p.spell1, p.spell2, p.riot_id_name, p.riot_id_tag
+                p.quadra_kills, p.items, p.spell1, p.spell2, p.riot_id_name, p.riot_id_tag, p.keystone, p.rune_style
          FROM match_participants p JOIN matches m ON m.match_id = p.match_id
          WHERE p.puuid = ?1 ORDER BY m.game_start DESC LIMIT ?2",
     )?;
@@ -170,6 +174,8 @@ pub fn rows_for(conn: &Connection, puuid: &str, limit: i64) -> rusqlite::Result<
             spell2: r.get(28)?,
             riot_id_name: r.get(29)?,
             riot_id_tag: r.get(30)?,
+            keystone: r.get(31)?,
+            rune_style: r.get(32)?,
         })
     })?;
     rows.collect()
@@ -367,7 +373,7 @@ mod tests {
             puuid: puuid.into(), team_id: 100, champion_id: champ, champion_name: "X".into(), position: Some("TOP".into()),
             win: true, remake: false, kills: 1, deaths: 2, assists: 3, cs: 100, vision: 10, gold: 9000, damage: 15000,
             kill_participation: Some(0.5), damage_share: Some(0.2), champ_level: Some(14), solo_kills: None, epic_steals: Some(1),
-            penta_kills: 0, quadra_kills: 1, items: vec![3031, 0, 3340], spell1: Some(4), spell2: Some(7),
+            penta_kills: 0, quadra_kills: 1, items: vec![3031, 0, 3340], spell1: Some(4), spell2: Some(7), keystone: Some(8005), rune_style: Some(8100),
             riot_id_name: Some("A".into()), riot_id_tag: Some("EUW".into()),
         }
     }
@@ -388,6 +394,7 @@ mod tests {
         assert_eq!(rows[1].items, vec![3031, 0, 3340]);
         assert_eq!(rows[1].quadra_kills, 1);
         assert_eq!(rows[1].damage_share, Some(0.2));
+        assert_eq!((rows[1].keystone, rows[1].rune_style), (Some(8005), Some(8100)));
         assert_eq!(rows_for(&c, "Q", 10).unwrap().len(), 1);
     }
 

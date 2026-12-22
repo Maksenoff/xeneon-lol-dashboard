@@ -59,3 +59,29 @@ export function rankLabel(tier: string, division: string): string {
   const name = TIER_FR[t] ?? tier;
   return (APEX_TIERS as readonly string[]).includes(t) ? name : `${name} ${division}`;
 }
+
+export interface RankProgress {
+  /** Avancement dans la division, 0..100 (toujours 100 pour l'apex, sans paliers de 100 LP). */
+  pct: number;
+  apex: boolean;
+  /** Prochain rang (« Émeraude I », « Diamant IV », « Maître »), null à l'apex. */
+  next: string | null;
+  /** LP manquants avant le prochain rang, null à l'apex. */
+  lpToNext: number | null;
+}
+
+/** Progression vers la division suivante. Au-delà de Diamant I : Maître (qui exige aussi un seuil de LP de la région). */
+export function rankProgress(tier: string, division: string, lp: number): RankProgress {
+  const t = tier.toUpperCase();
+  if ((APEX_TIERS as readonly string[]).includes(t)) return { pct: 100, apex: true, next: null, lpToNext: null };
+  const clamped = Math.max(0, Math.min(100, lp));
+  const order = ['IV', 'III', 'II', 'I'];
+  const i = order.indexOf(division.toUpperCase());
+  let next: string;
+  if (i >= 0 && i < order.length - 1) next = rankLabel(t, order[i + 1]!);
+  else {
+    const at = (TIERS as readonly string[]).indexOf(t);
+    next = at >= 0 && at < TIERS.length - 1 ? rankLabel(TIERS[at + 1]!, 'IV') : tierLabel('MASTER');
+  }
+  return { pct: clamped, apex: false, next, lpToNext: 100 - clamped };
+}

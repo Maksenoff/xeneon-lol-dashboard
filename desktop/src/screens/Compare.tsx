@@ -8,7 +8,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { PlatformSelect } from '../components/PlatformSelect';
-import { ProgressBar } from '../components/ProgressBar';
 import { Skeleton } from '../components/Skeleton';
 import { oneDecimal, pct } from '../format';
 import { cmpLabels as C, labels, t } from '../i18n/fr';
@@ -20,7 +19,10 @@ import { useSettings } from '../store/settings';
 import { useAsync } from '../useAsync';
 import { useDragon } from '../useDragon';
 import { useGameRows } from '../useGameRows';
-import { ChampionIcon } from '../components/ChampionIcon';
+import { ChampionIcon } from '../ui/GameIcons';
+import { Icon } from '../ui/Icon';
+import { RankEmblem } from '../ui/RankEmblem';
+import { RoleIcon } from '../ui/RoleIcon';
 
 export const comparePath = (pa: string, a: string, pb: string, b: string) =>
   `/compare/${pa}/${encodeURIComponent(a)}/${pb}/${encodeURIComponent(b)}`;
@@ -53,30 +55,30 @@ export function ComparePicker() {
   }
 
   const slot = (title: string, v: typeof a, set: (x: typeof a) => void) => (
-    <div className="card">
-      <h2>{title}</h2>
-      <div className="row">
-        <input placeholder={t.search.placeholder} value={v.id} onChange={(e) => set({ ...v, id: e.target.value })} aria-label={title} />
+    <div className="glass card reveal">
+      <h2 className="section-title"><Icon name="user" size={17} />{title}</h2>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input className="input grow" placeholder={t.search.placeholder} value={v.id} onChange={(e) => set({ ...v, id: e.target.value })} aria-label={title} spellCheck={false} />
         <PlatformSelect value={v.platform} onChange={(p) => set({ ...v, platform: p })} />
       </div>
-      <div className="row" style={{ marginTop: 'var(--space-3)' }}>
-        {settings.my_riot_id && <button type="button" onClick={() => set({ id: settings.my_riot_id, platform: settings.my_platform })}>{C.me}</button>}
+      <div className="row" style={{ marginTop: 'var(--s-3)', gap: 6 }}>
+        {settings.my_riot_id && <button type="button" className="chip btn--chip" onClick={() => set({ id: settings.my_riot_id, platform: settings.my_platform })}><Icon name="user" size={12} />{C.me}</button>}
         {favorites.map((f) => (
-          <button type="button" key={f.puuid} onClick={() => set({ id: `${f.gameName}#${f.tagLine}`, platform: f.platform })}>{f.gameName}#{f.tagLine}</button>
+          <button type="button" className="chip btn--chip" key={f.puuid} onClick={() => set({ id: `${f.gameName}#${f.tagLine}`, platform: f.platform })}><Icon name="star" size={12} filled />{f.gameName}#{f.tagLine}</button>
         ))}
       </div>
     </div>
   );
 
   return (
-    <div className="container">
-      <h1>{C.title}</h1>
+    <>
+      <div className="page-head reveal"><h1>{C.title}</h1></div>
       <form onSubmit={submit}>
         <div className="grid-2">{slot(C.playerA, a, setA)}{slot(C.playerB, b, setB)}</div>
-        {error && <div className="notice notice--error" role="alert">{error}</div>}
-        <button className="primary" type="submit">{C.submit}</button>
+        {error && <div className="notice notice--error" role="alert"><Icon name="alert" size={18} />{error}</div>}
+        <button className="btn btn--primary" type="submit"><Icon name="compare" size={16} />{C.submit}</button>
       </form>
-    </div>
+    </>
   );
 }
 
@@ -137,7 +139,7 @@ export function Compare() {
   if (!valid) return <ErrorState message={t.search.errors.missing_tag} />;
   if (A.header.status === 'error') return <ErrorState message={explainError(A.header.error)} />;
   if (B.header.status === 'error') return <ErrorState message={explainError(B.header.error)} />;
-  if (A.header.status === 'loading' || B.header.status === 'loading') return <div className="container card" aria-busy="true"><Skeleton height="var(--space-6)" /><p className="muted small">{C.loadingPlayer}</p></div>;
+  if (A.header.status === 'loading' || B.header.status === 'loading') return <div className="glass card" aria-busy="true"><Skeleton height="2rem" /><p className="muted small" style={{ marginTop: 12 }}>{C.loadingPlayer}</p></div>;
   const ha = A.header.data;
   const hb = B.header.data;
   if (!ha || !hb) return <EmptyState message={t.profile.notFound} />;
@@ -148,31 +150,41 @@ export function Compare() {
   const fewGames = !sa.enough || !sb.enough;
   const syncing = A.game.syncing || B.game.syncing;
 
+  const head = (h: typeof ha, s: PlayerSummary, side: 'a' | 'b') => (
+    <div className={`glass card cmp__head cmp__head--${side} reveal`}>
+      <RankEmblem tier={h.solo?.tier} size={64} glow />
+      <div className="grow">
+        <h2>{h.account.gameName}<span className="faint">#{h.account.tagLine}</span></h2>
+        <div className="muted small">{rankText(h)}</div>
+        <div className="row" style={{ gap: 6, marginTop: 6 }}>
+          <span className="chip">{s.games} parties</span>
+          {s.roles[0] && <span className="chip"><RoleIcon role={s.roles[0].role} size={13} />{labels.roles[s.roles[0].role]}</span>}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="container">
-      <h1>{C.title}</h1>
+    <>
+      <div className="page-head reveal"><h1>{C.title}</h1></div>
       <div className="cmp__heads">
-        {[ha, hb].map((h, i) => (
-          <div key={i} className="card">
-            <h2>{h.account.gameName}<span className="muted"> #{h.account.tagLine}</span></h2>
-            <div className="muted small">{C.rank}</div>
-            <div><strong>{rankText(h)}</strong></div>
-          </div>
-        ))}
+        {head(ha, sa, 'a')}
+        <div className="cmp__vs" aria-hidden>VS</div>
+        {head(hb, sb, 'b')}
       </div>
 
       {syncing && (
         <div className="sync">
           {[A, B].map((x, i) => x.game.progress && x.game.syncing && (
-            <div key={i}><div className="muted small">{i === 0 ? C.playerA : C.playerB} — {labels.progress(x.game.progress.done, x.game.progress.total)}</div><ProgressBar done={x.game.progress.done} total={x.game.progress.total} /></div>
+            <div key={i} className="sync__row"><Icon name="refresh" size={14} className="spin" /><span className="xs muted">{i === 0 ? C.playerA : C.playerB} — {labels.progress(x.game.progress.done, x.game.progress.total)}</span><div className="progress grow"><div className="progress__fill" style={{ width: `${x.game.progress.total ? (x.game.progress.done / x.game.progress.total) * 100 : 0}%` }} /></div></div>
           ))}
         </div>
       )}
       {(A.game.error || B.game.error) && <ErrorState message={A.game.error ?? B.game.error ?? ''} />}
 
-      <section className="card">
-        <div className="muted small">{C.games} : {sa.games} — {sb.games}</div>
-        {fewGames && <p className="notice notice--info">{C.few}</p>}
+      <section className="glass card reveal">
+        <div className="xs faint" style={{ marginBottom: 'var(--s-3)' }}>{C.games} : {sa.games} — {sb.games}</div>
+        {fewGames && <div className="notice notice--info"><Icon name="info" size={16} />{C.few}</div>}
         <CompareBars rows={[
           metric('winrate', fmtPct), metric('kda', oneDecimal), metric('csPerMin', oneDecimal),
           metric('visionPerMin', oneDecimal), metric('damagePerMin', (n) => String(Math.round(n))),
@@ -182,13 +194,13 @@ export function Compare() {
 
       <div className="grid-2">
         {[sa, sb].map((s, i) => (
-          <section key={i} className="card">
-            <h2>{C.roles} — {i === 0 ? C.playerA : C.playerB}</h2>
+          <section key={i} className="glass card reveal">
+            <h2 className="section-title"><Icon name="target" size={17} />{C.roles} — {i === 0 ? C.playerA : C.playerB}</h2>
             {s.roles.length === 0 ? <p className="muted">{C.na}</p> : (
               <div className="bars">
                 {s.roles.map((r) => (
                   <div key={r.role} className="bars__row">
-                    <div className="bars__label">{labels.roles[r.role] ?? r.role}</div>
+                    <div className="bars__label row" style={{ gap: 6, flexWrap: 'nowrap' }}><RoleIcon role={r.role} size={16} />{labels.roles[r.role] ?? r.role}</div>
                     <div className="bars__track"><div className="bars__fill" style={{ width: `${pct(r.share)}%` }} /></div>
                     <div className="bars__value">{pct(r.share)} %</div>
                   </div>
@@ -199,33 +211,35 @@ export function Compare() {
         ))}
       </div>
 
-      <section className="card">
-        <h2>{C.commonChampions}</h2>
+      <section className="glass card reveal">
+        <h2 className="section-title"><Icon name="users" size={17} />{C.commonChampions}</h2>
         {champs.length === 0 ? <p className="muted">{C.noCommonChampions}</p> : (
-          <table className="table">
-            <thead><tr><th /><th>A</th><th>B</th></tr></thead>
-            <tbody>
-              {champs.slice(0, 10).map((c) => (
-                <tr key={c.championId}>
-                  <td className="table__champ"><ChampionIcon dragon={dragon} championId={c.championId} name={c.championName} /> {dragon.championName(c.championId) ?? c.championName}</td>
-                  <td>{c.a.games} p · {pct(c.a.winrate)} % · KDA {oneDecimal(c.a.kda)}</td>
-                  <td>{c.b.games} p · {pct(c.b.winrate)} % · KDA {oneDecimal(c.b.kda)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="table">
+              <thead><tr><th>Champion</th><th>A</th><th>B</th></tr></thead>
+              <tbody>
+                {champs.slice(0, 10).map((c) => (
+                  <tr key={c.championId}>
+                    <td><div className="champ-cell"><ChampionIcon dragon={dragon} championId={c.championId} name={c.championName} size={34} /><strong>{dragon.championName(c.championId) ?? c.championName}</strong></div></td>
+                    <td>{c.a.games} p · <span className={c.a.winrate >= 0.5 ? 'win-text' : 'loss-text'}>{pct(c.a.winrate)} %</span> · KDA {oneDecimal(c.a.kda)}</td>
+                    <td>{c.b.games} p · <span className={c.b.winrate >= 0.5 ? 'win-text' : 'loss-text'}>{pct(c.b.winrate)} %</span> · KDA {oneDecimal(c.b.kda)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      <section className="card">
-        <h2>{C.commonMatches}</h2>
+      <section className="glass card reveal">
+        <h2 className="section-title"><Icon name="swords" size={17} />{C.commonMatches}</h2>
         {commonSummary.total === 0 ? <p className="muted">{C.noCommon}</p> : (
-          <>
-            <p>{C.duo(commonSummary.duo.games, commonSummary.duo.wins)}</p>
-            <p>{C.versus(commonSummary.versus.games, commonSummary.versus.aWins, commonSummary.versus.bWins)}</p>
-          </>
+          <div className="grid-2">
+            <div className="tile"><div className="tile__label"><Icon name="users" size={13} />Duo</div><div className="tile__value">{commonSummary.duo.games}</div><div className="tile__hint">{C.duo(commonSummary.duo.games, commonSummary.duo.wins)}</div></div>
+            <div className="tile"><div className="tile__label"><Icon name="swords" size={13} />Face à face</div><div className="tile__value">{commonSummary.versus.games}</div><div className="tile__hint">{C.versus(commonSummary.versus.games, commonSummary.versus.aWins, commonSummary.versus.bWins)}</div></div>
+          </div>
         )}
       </section>
-    </div>
+    </>
   );
 }
