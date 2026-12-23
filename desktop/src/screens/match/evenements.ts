@@ -25,7 +25,10 @@ export interface Marqueur {
 }
 
 export interface Decisif extends Marqueur {
+  /** Or d'écart réellement gagné en 3 minutes (valeur affichée). */
   gain: number;
+  /** Sert UNIQUEMENT à classer les moments : gain + bonus d'importance. Ne jamais l'afficher. */
+  poids: number;
   /** L'équipe n'a plus jamais perdu l'avantage d'or après l'évènement. */
   garde: boolean;
 }
@@ -109,6 +112,17 @@ const DRAGONS: Record<string, string> = {
 
 export interface Analyse { marqueurs: Marqueur[]; decisifs: Decisif[]; clutch: Clutch | null; extras: CarteExtra[] }
 
+/** Kills d'un multi-kill terminé à `t` : du plus ancien au plus récent. */
+export function serieDe(ms: Meurtre[], joueur: number, t: number): Meurtre[] {
+  const siens = ms.filter((m) => m.tueur === joueur && m.t <= t).sort((a, b) => b.t - a.t);
+  const out: Meurtre[] = [];
+  for (const m of siens) {
+    if (out.length && out.at(-1)!.t - m.t > 10_000) break;
+    out.push(m);
+  }
+  return out.reverse();
+}
+
 export function analyser(c: CompactTimeline, rows: readonly GameRow[], nomChamp: (r: GameRow) => string): Analyse {
   const equipeDe = (pid: number): number => rows[pid - 1]?.teamId ?? 0;
   const qui = (pid: number): string => nomJoueur(rows[pid - 1]);
@@ -152,9 +166,9 @@ export function analyser(c: CompactTimeline, rows: readonly GameRow[], nomChamp:
     else if (o.kind === 'herald') marqueurs.push({ id: `h${o.t}`, t: o.t, type: 'heraut', equipe: e, titre: 'Héraut de la Faille', lignes: [ligne] });
     else if (o.kind === 'grubs') marqueurs.push({ id: `l${o.t}`, t: o.t, type: 'larves', equipe: e, titre: 'Larves du Néant', lignes: [ligne] });
     else if (o.kind === 'inhibitor') marqueurs.push({ id: `i${o.t}`, t: o.t, type: 'inhibiteur', equipe: e, titre: 'Inhibiteur détruit', lignes: [ligne] });
-    else if (o.kind === 'tower' && !premiereTour) {
+    else if (o.kind === 'tower') {
+      marqueurs.push({ id: `t${o.t}`, t: o.t, type: 'tour', equipe: e, titre: premiereTour ? 'Tour détruite' : 'Première tour', lignes: [ligne] });
       premiereTour = true;
-      marqueurs.push({ id: `t${o.t}`, t: o.t, type: 'tour', equipe: e, titre: 'Première tour', lignes: [ligne] });
     }
   }
   const bascule = c.keyPoints.find((k) => k.id === 'turning_point');
@@ -170,10 +184,10 @@ export function analyser(c: CompactTimeline, rows: readonly GameRow[], nomChamp:
       const e = m.equipe as Equipe;
       const { avant, apres } = avantApres(m.t, e);
       const bonus = m.type === 'nashor' || m.type === 'ame' ? 1500 : m.type === 'bascule' ? 4000 : 0;
-      return { ...m, gain: apres - avant + bonus, garde: garde(m.t, e) };
+      return { ...m, gain: apres - avant, poids: apres - avant + bonus, garde: garde(m.t, e) };
     })
-    .filter((m) => m.gain > 0 || m.type === 'bascule');
-  const decisifs = [...candidats].sort((a, b) => b.gain - a.gain).slice(0, 5).sort((a, b) => a.t - b.t).map((m): Decisif => {
+    .filter((m) => m.poids > 0 || m.type === 'bascule');
+  const decisifs = [...candidats].sort((a, b) => b.poids - a.poids).slice(0, 5).sort((a, b) => a.t - b.t).map((m): Decisif => {
     const e = m.equipe as Equipe;
     const lignes = [...m.lignes];
     if (m.type === 'multi' && m.joueur) {

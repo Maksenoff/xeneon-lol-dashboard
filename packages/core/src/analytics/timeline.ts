@@ -8,8 +8,11 @@
 import { POSITION_ORDER } from '../domain/positions.js';
 import type { MatchDto, MatchTimelineDto, MatchTimelineEvent } from '../riot/types.js';
 
-/** 2 : ajout de la liste des meurtres (`kills`) pour reconstituer combats, multi-kills et séries. */
-export const COMPACT_VERSION = 2;
+/**
+ * 2 : ajout de la liste des meurtres (`kills`) pour reconstituer combats, multi-kills et séries.
+ * 3 : ajout de l'écart d'or par minute de chaque duel de lane (`laneGold`).
+ */
+export const COMPACT_VERSION = 3;
 /** Retard d'or (équipe gagnante) à partir duquel une victoire est qualifiée de « remontada ». */
 export const COMEBACK_DEFICIT_GOLD = 3000;
 
@@ -33,6 +36,13 @@ export interface LaneDuel {
   csDiff10: number | null;
   goldDiff15: number | null;
   csDiff15: number | null;
+}
+
+/** Écart d'or d'un duel de lane, minute par minute (index = minute), du point de vue du joueur bleu. */
+export interface LaneGold {
+  blue: number; // participantId
+  red: number;
+  diff: number[];
 }
 
 export interface PlayerBuild {
@@ -74,6 +84,8 @@ export interface CompactTimeline {
   /** Écart de CS (sbires + monstres) par minute. */
   csDiff: number[];
   duels: LaneDuel[];
+  /** Écart d'or des duels de lane par minute. Absent des versions 1 et 2. */
+  laneGold?: LaneGold[];
   objectives: ObjectiveEvent[];
   builds: Record<string, PlayerBuild>;
   keyPoints: KeyPoint[];
@@ -125,12 +137,14 @@ export function compactTimeline(match: MatchDto, tl: MatchTimelineDto): CompactT
   // Écarts par minute (une frame par minute avec l'intervalle standard de Riot).
   const goldDiff: number[] = [];
   const csDiff: number[] = [];
+  const goldParMinute: Array<Record<number, number>> = [];
   const stepMs = interval;
   for (const f of frames) {
     if (stepMs !== 60_000 && f.timestamp % 60_000 !== 0) continue; // on ne garde que les minutes pleines
     const { gold, cs } = teamTotals(f, teamOf);
     goldDiff.push(gold[100]! - gold[200]!);
     csDiff.push(cs[100]! - cs[200]!);
+    goldParMinute.push(Object.fromEntries(Object.entries(f.participantFrames).map(([pid, pf]) => [Number(pid), pf.totalGold])));
   }
 
   // Duels de lane : même rôle des deux côtés.
@@ -150,6 +164,8 @@ export function compactTimeline(match: MatchDto, tl: MatchTimelineDto): CompactT
     const d15 = diff(15);
     duels.push({ position: pos, blue, red, goldDiff10: d10.gold, csDiff10: d10.cs, goldDiff15: d15.gold, csDiff15: d15.cs });
   }
+
+  const laneGold: LaneGold[] = duels.map(({ blue, red }) => ({ blue, red, diff: goldParMinute.map((g) => (g[blue] ?? 0) - (g[red] ?? 0)) }));
 
   // Évènements.
   const events: MatchTimelineEvent[] = frames.flatMap((f) => f.events);
@@ -241,6 +257,7 @@ export function compactTimeline(match: MatchDto, tl: MatchTimelineDto): CompactT
     goldDiff,
     csDiff,
     duels,
+    laneGold,
     objectives,
     builds,
     keyPoints,

@@ -41,6 +41,16 @@ export interface ItemInfo {
   /** Description officielle, en pseudo-HTML (voir `parseDdHtml`). */
   description?: string;
   gold?: { base: number; total: number; sell: number; purchasable: boolean };
+  /** Composants directs, puis objets que celui-ci permet de fabriquer (vides si aucun). */
+  from?: number[];
+  into?: number[];
+}
+/** Compétence d'un champion (A, Z, E, R dans l'ordre). */
+export interface AbilityInfo {
+  /** Identifiant d'image (« AhriQ »). */
+  key: string;
+  name: string;
+  description?: string;
 }
 export interface RuneInfo {
   name: string;
@@ -72,7 +82,10 @@ interface SummonerJson {
   data: Record<string, { id: string; key: string; name: string; description?: string; cooldownBurn?: string }>;
 }
 interface ItemJson {
-  data: Record<string, { name: string; plaintext?: string; description?: string; gold?: ItemInfo['gold'] }>;
+  data: Record<string, { name: string; plaintext?: string; description?: string; gold?: ItemInfo['gold']; from?: string[]; into?: string[] }>;
+}
+interface ChampionDetailJson {
+  data: Record<string, { spells: Array<{ id: string; name: string; description?: string; image: { full: string } }> }>;
 }
 interface RunesJson
   extends Array<{
@@ -89,6 +102,7 @@ export class DataDragon {
   private spells = new Map<number, SpellInfo>();
   private items = new Map<number, ItemInfo>();
   private runes = new Map<number, RuneInfo>();
+  private abilitiesByChampion = new Map<string, Promise<AbilityInfo[]>>();
   private loading: Promise<void> | null = null;
 
   constructor(
@@ -144,6 +158,28 @@ export class DataDragon {
   }
 
   /**
+   * Les 4 compétences d'un champion. Un petit fichier Data Dragon par champion (sans clé ni limite Riot),
+   * lu une seule fois par version puis gardé en cache. Liste vide si indisponible : ne lève jamais.
+   */
+  abilities(championId: number): Promise<AbilityInfo[]> {
+    const key = this.champions.get(championId)?.key;
+    const version = this.version;
+    if (!key || !version || !SAFE_KEY.test(key)) return Promise.resolve([]);
+    const id = `${version}/${key}`;
+    const connu = this.abilitiesByChampion.get(id);
+    if (connu) return connu;
+    const p = this.fetchJson<ChampionDetailJson>(`/cdn/${version}/data/${this.locale}/champion/${key}.json`, Infinity)
+      .then((j) => (j.data[key]?.spells ?? []).slice(0, 4).map((s) => ({ key: s.image.full.replace(/\.png$/, ''), name: s.name, description: s.description })))
+      .catch((err) => {
+        this.logger.warn({ err: String(err), key }, 'Compétences indisponibles');
+        this.abilitiesByChampion.delete(id);
+        return [];
+      });
+    this.abilitiesByChampion.set(id, p);
+    return p;
+  }
+
+  /**
    * Retrouve la clé d'un champion à partir de sa clé (« MonkeyKing ») ou de son nom affiché
    * (« Wukong »), sans tenir compte de la casse ni des accents/espaces.
    */
@@ -166,6 +202,8 @@ export class DataDragon {
       const s = this.spells.get(spellId);
       return this.version && s && SAFE_KEY.test(s.key) ? `${DDRAGON_ORIGIN}/cdn/${this.version}/img/spell/${s.key}.png` : null;
     },
+    /** Icône d'une compétence de champion (clé donnée par `abilities`). */
+    ability: (key: string): string | null => (this.version && SAFE_KEY.test(key) ? `${DDRAGON_ORIGIN}/cdn/${this.version}/img/spell/${key}.png` : null),
     item: (itemId: number): string | null => (this.version && itemId > 0 ? `${DDRAGON_ORIGIN}/cdn/${this.version}/img/item/${itemId}.png` : null),
     profileIcon: (iconId: number): string | null =>
       this.version && Number.isInteger(iconId) && iconId >= 0 ? `${DDRAGON_ORIGIN}/cdn/${this.version}/img/profileicon/${iconId}.png` : null,
@@ -236,7 +274,7 @@ export class DataDragon {
       }),
     );
     this.spells = new Map(Object.values(spells.data).map((s) => [Number(s.key), { key: s.id, name: s.name, description: s.description, cooldown: s.cooldownBurn }]));
-    this.items = new Map(Object.entries(items.data).map(([id, i]) => [Number(id), { name: i.name, plaintext: i.plaintext, description: i.description, gold: i.gold }]));
+    this.items = new Map(Object.entries(items.data).map(([id, i]) => [Number(id), { name: i.name, plaintext: i.plaintext, description: i.description, gold: i.gold, from: (i.from ?? []).map(Number), into: (i.into ?? []).map(Number) }]));
     const runeMap = new Map<number, RuneInfo>();
     for (const style of runes) {
       runeMap.set(style.id, { name: style.name, icon: style.icon, isStyle: true });

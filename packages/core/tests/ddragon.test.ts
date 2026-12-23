@@ -10,7 +10,9 @@ function transport() {
     if (req.path === `/cdn/${V}/data/fr_FR/champion.json`)
       return res({ data: { MonkeyKing: { id: 'MonkeyKing', key: '62', name: 'Wukong' }, Vayne: { id: 'Vayne', key: '67', name: 'Vayne' } } });
     if (req.path === `/cdn/${V}/data/fr_FR/summoner.json`) return res({ data: { SummonerFlash: { id: 'SummonerFlash', key: '4', name: 'Saut éclair' } } });
-    if (req.path === `/cdn/${V}/data/fr_FR/item.json`) return res({ data: { '3031': { name: 'Lame d’infini' } } });
+    if (req.path === `/cdn/${V}/data/fr_FR/item.json`) return res({ data: { '3031': { name: 'Lame d’infini', from: ['1038', '1037'] } } });
+    if (req.path === `/cdn/${V}/data/fr_FR/champion/Vayne.json`)
+      return res({ data: { Vayne: { spells: ['Q', 'W', 'E', 'R'].map((k) => ({ id: `Vayne${k}`, name: `Sort ${k}`, image: { full: `Vayne${k}.png` } })) } } });
     if (req.path === `/cdn/${V}/data/fr_FR/runesReforged.json`)
       return res([{ id: 8000, name: 'Précision', icon: 'perk-images/Styles/7201_Precision.png', slots: [{ runes: [{ id: 8005, name: 'Attaque soutenue', icon: 'perk-images/Styles/Precision/PressTheAttack/PressTheAttack.png' }] }] }]);
     return undefined;
@@ -26,6 +28,20 @@ describe('DataDragon', () => {
     expect(dd.spell(4)?.name).toBe('Saut éclair');
     expect(dd.item(3031)?.name).toBe('Lame d’infini');
     expect(dd.rune(8005)?.name).toBe('Attaque soutenue');
+  });
+
+  it('compétences d’un champion et recettes d’objets', async () => {
+    const tr = transport();
+    const dd = new DataDragon(tr, new MemoryStorage());
+    expect(await dd.abilities(67)).toEqual([]); // pas encore chargé
+    await dd.ensureLoaded();
+    const a = await dd.abilities(67);
+    expect(a.map((x) => x.key)).toEqual(['VayneQ', 'VayneW', 'VayneE', 'VayneR']);
+    expect(dd.imageUrls.ability(a[0]!.key)).toBe(`https://ddragon.leagueoflegends.com/cdn/${V}/img/spell/VayneQ.png`);
+    expect(dd.imageUrls.ability('../x')).toBeNull();
+    expect(dd.abilities(67)).toBe(dd.abilities(67)); // une seule lecture
+    expect(await dd.abilities(62)).toEqual([]); // fichier absent : ne lève pas
+    expect(dd.item(3031)).toMatchObject({ from: [1038, 1037], into: [] });
   });
 
   it('construit les URL d’images (champion, sort, objet, rune, splash)', async () => {

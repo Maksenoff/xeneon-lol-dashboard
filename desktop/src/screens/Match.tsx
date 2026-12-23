@@ -85,7 +85,7 @@ function PostGame({ platform, match }: { platform: Platform; match: MatchDto }) 
         <div ref={zone} key={onglet}>
           {onglet === 'teams' && <OngletEquipes rows={rows} match={match} dragon={dragon} ranks={ranks} scores={scores} moiPuuid={moi ? vue.puuid : null} />}
           {onglet === 'duels' && <OngletDuels rows={rows} dragon={dragon} compact={compact} />}
-          {onglet === 'timeline' && <OngletDeroule compact={compact} rows={rows} dragon={dragon} chargement={tl.status === 'loading'} />}
+          {onglet === 'timeline' && <OngletDeroule compact={compact} rows={rows} dragon={dragon} chargement={tl.status === 'loading'} depart={vue.puuid} />}
         </div>
       </div>
     </div>

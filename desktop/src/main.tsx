@@ -10,6 +10,7 @@ import './styles/screens-2.css';
 import './styles/screens-3.css';
 import './styles/refonte.css';
 import './styles/refonte-ecrans.css';
+import './styles/deroule.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

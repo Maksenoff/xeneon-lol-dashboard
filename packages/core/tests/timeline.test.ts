@@ -44,6 +44,17 @@ describe('compactTimeline', () => {
     expect(c.duels).toHaveLength(5);
   });
 
+  it('écart d’or de chaque duel de lane, minute par minute', () => {
+    const c = compactTimeline(game(100), timeline((m) => 500 * m));
+    expect(c.v).toBe(3);
+    expect(c.laneGold).toHaveLength(5);
+    expect(c.laneGold![0]).toMatchObject({ blue: 1, red: 6 });
+    expect(c.laneGold![0]!.diff).toHaveLength(c.goldDiff.length);
+    expect(c.laneGold![0]!.diff[10]).toBe(1000);
+    // La somme des cinq duels redonne l'écart d'équipe.
+    expect(c.goldDiff.map((_, i) => c.laneGold!.reduce((s, l) => s + l.diff[i]!, 0))).toEqual(c.goldDiff);
+  });
+
   it('objectifs : attribués à l’équipe qui les prend (bâtiment → équipe adverse du propriétaire)', () => {
     const c = compactTimeline(
       game(100),
