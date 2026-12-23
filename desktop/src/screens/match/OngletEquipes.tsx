@@ -39,24 +39,35 @@ function Resume({ a, b, afficheObjectifs }: { a: BilanEquipe; b: BilanEquipe; af
 
 function Comparatif({ rows, a, b, dureeMin }: { rows: GameRow[]; a: BilanEquipe; b: BilanEquipe; dureeMin: number }) {
   const somme = (id: number, f: (r: GameRow) => number) => rows.filter((r) => r.teamId === id).reduce((n, r) => n + f(r), 0);
-  const lignes: Array<[string, number, number, string?]> = [
-    ['Kills', a.kills, b.kills], ['Assistances', a.assists, b.assists], ['Morts', a.deaths, b.deaths, 'moins'],
+  const kdaEq = (t: BilanEquipe) => Math.round(((t.kills + t.assists) / Math.max(1, t.deaths)) * 10) / 10;
+  const lignes: Array<[string, number, number, boolean?]> = [
+    ['Kills', a.kills, b.kills], ['Assistances', a.assists, b.assists], ['Morts', a.deaths, b.deaths, true], ['KDA d’équipe', kdaEq(a), kdaEq(b)],
     ['CS', somme(100, (r) => r.cs), somme(200, (r) => r.cs)], ['Vision', somme(100, (r) => r.vision), somme(200, (r) => r.vision)],
     ['Dégâts par min', Math.round(a.damage / dureeMin), Math.round(b.damage / dureeMin)], ['Or par min', Math.round(a.gold / dureeMin), Math.round(b.gold / dureeMin)],
   ];
-  const radar = lignes.filter((l) => l[3] !== 'moins');
+  const radar = lignes.filter((l) => !l[3] && l[0] !== 'KDA d’équipe');
   return (
     <section className="panneau comparatif" data-a>
       <h2 className="equipes__titre">Comparatif des équipes</h2>
       <div className="comparatif__corps">
-        <Radar axes={radar.map((l) => l[0])} a={radar.map((l) => l[1] / Math.max(l[1], l[2], 1))} b={radar.map((l) => l[2] / Math.max(l[1], l[2], 1))} />
-        <div className="comparatif__table">
-          <div className="comparatif__tete"><b className="texte-win">{L.blueTeam}</b><span /><b className="texte-loss">{L.redTeam}</b></div>
-          {lignes.map(([nom, x, y, sens]) => {
-            const meilleur = x === y ? 0 : (x > y) === (sens !== 'moins') ? 1 : 2;
+        <div className="comparatif__radar">
+          <Radar axes={radar.map((l) => l[0])} a={radar.map((l) => l[1] / Math.max(l[1], l[2], 1))} b={radar.map((l) => l[2] / Math.max(l[1], l[2], 1))} />
+          <div className="comparatif__legende"><span><i className="pt pt--b" />{L.blueTeam}</span><span><i className="pt pt--r" />{L.redTeam}</span></div>
+        </div>
+        <div className="tuiles">
+          {lignes.map(([nom, x, y, moins]) => {
+            const gagnant = x === y ? 0 : (x > y) === !moins ? 1 : 2;
+            const [haut, bas] = gagnant === 1 ? [x, y] : [y, x];
+            const ecart = gagnant && bas > 0 ? Math.round((Math.abs(haut - bas) / bas) * 100) : null;
             return (
-              <div key={nom} className="comparatif__ligne">
-                <b className={meilleur === 1 ? 'texte-win' : 'faint'}>{nombre(x)}</b><span>{nom}</span><b className={meilleur === 2 ? 'texte-loss' : 'faint'}>{nombre(y)}</b>
+              <div key={nom} className={`tuile${gagnant === 1 ? ' tuile--bleu' : gagnant === 2 ? ' tuile--rouge' : ''}`}>
+                <small>{nom}</small>
+                <div className="tuile__duo">
+                  <b className={gagnant === 1 ? 'est-gagnant texte-win' : ''}>{nombre(x)}</b>
+                  <i>vs</i>
+                  <b className={gagnant === 2 ? 'est-gagnant texte-loss' : ''}>{nombre(y)}</b>
+                </div>
+                <span className="tuile__ecart">{ecart === null ? 'Égalité' : `${moins ? '−' : '+'}${ecart} % pour ${gagnant === 1 ? 'les bleus' : 'les rouges'}`}</span>
               </div>
             );
           })}
@@ -145,10 +156,10 @@ function LigneJoueur({ r, dragon, rang, score, moi, match, indice }: {
         <div className="cel"><small>Or</small><b>{nombre(r.gold)}</b><em>{nombre(Math.round(r.gold / mins))} / min</em></div>
         <div className="cel"><small>Vision</small><b>{r.vision}</b><em>{oneDecimal(r.vision / mins)} / min</em></div>
       </div>
-      <div className="jr__objets">{r.items.slice(0, 6).map((id, i) => <ItemIcon key={i} dragon={dragon} itemId={id} size={28} />)}<ItemIcon dragon={dragon} itemId={r.items[6] ?? 0} size={28} /></div>
+      <div className="jr__objets">{r.items.slice(0, 6).map((id, i) => <ItemIcon key={i} dragon={dragon} itemId={id} size={26} />)}<ItemIcon dragon={dragon} itemId={r.items[6] ?? 0} size={26} /></div>
     </div>
   );
-  if (!cadre) return <div data-a>{ligne}</div>;
+  if (!cadre) return <div className="cadre-neutre" data-a>{ligne}</div>;
   return (
     <div className={`or${cadre === 'ace' ? ' or--ace' : ''}`} data-a style={{ '--retard': `${-(indice * 1.7) % 5.5}s` } as React.CSSProperties}>
       {ligne}
@@ -167,10 +178,10 @@ export function OngletEquipes({ rows, match, dragon, ranks, scores, moiPuuid }: 
   const dureeMin = Math.max(1, (rows[0]?.durationS ?? 60) / 60);
   return (
     <div className="equipes">
-      <Resume a={a} b={b} afficheObjectifs={aObjectifs(match)} />
       <div className="equipes__cols">
+      <Resume a={a} b={b} afficheObjectifs={aObjectifs(match)} />
       {[{ id: 100, t: a, nom: L.blueTeam, cls: 'bleue' }, { id: 200, t: b, nom: L.redTeam, cls: 'rouge' }].map(({ id, t, nom, cls }) => (
-        <section key={id} className="equipe" aria-label={nom}>
+        <section key={id} className={`equipe equipe--${cls}`} aria-label={nom}>
           <header className="equipe__tete" data-a>
             <h2><span className={`equipe__nom equipe__nom--${cls}`}>{nom}</span> {t.win ? L.win : L.loss}</h2>
             <span>{L.teamTotals(t.kills, t.deaths, t.assists)}</span>

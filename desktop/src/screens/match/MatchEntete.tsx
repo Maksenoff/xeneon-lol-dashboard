@@ -34,7 +34,7 @@ export function MatchEntete({ match, vue, score, dragon, compact }: {
             {score && (
               <div className="partie__score" title={MATCH_SCORE_FORMULA}>
                 {score.badge && <span className={score.badge === 'MVP' ? 'badge-mvp' : 'badge-ace'}>{score.badge}</span>}
-                <strong>{Math.round(score.score)}</strong>
+                <strong>{Math.floor(score.score)}</strong>
                 <small>{L.scoreVs10}</small>
               </div>
             )}

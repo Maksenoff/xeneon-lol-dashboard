@@ -34,12 +34,12 @@ export function Anneau({ nom, a, b, fmt }: { nom: string; a: number; b: number; 
   const R = 54;
   const C = 2 * Math.PI * R;
   const part = a + b > 0 ? a / (a + b) : 0.5;
-  const trou = 9;
-  const lb = Math.max(0.5, part * C - trou);
-  const lr = Math.max(0.5, (1 - part) * C - trou);
+  const trou = 0;
+  const lb = Math.max(0, part * C - trou);
+  const lr = Math.max(0, (1 - part) * C - trou);
   const arcs = (
-    <g transform="rotate(-90 80 80)" fill="none" strokeWidth="10" strokeLinecap="round">
-      <circle cx="80" cy="80" r={R} stroke={`url(#${id}r)`} strokeDasharray={`${monte ? lr : 0} ${C}`} strokeDashoffset={-(part * C + trou / 2)} />
+    <g transform="rotate(-90 80 80)" fill="none" strokeWidth="11" strokeLinecap="butt">
+      <circle cx="80" cy="80" r={R} stroke={`url(#${id}r)`} strokeDasharray={`${C} ${C}`} strokeDashoffset={0} />
       <circle cx="80" cy="80" r={R} stroke={`url(#${id}b)`} strokeDasharray={`${monte ? lb : 0} ${C}`} strokeDashoffset={-trou / 2} />
     </g>
   );
@@ -61,8 +61,9 @@ export function Anneau({ nom, a, b, fmt }: { nom: string; a: number; b: number; 
         <text x="80" y="102" textAnchor="middle" className="anneau__nom">{nom}</text>
       </svg>
       <div className="anneau__vals">
-        <span className="anneau__val anneau__val--b"><i />{fmt(a)}</span>
-        <span className="anneau__val anneau__val--r">{fmt(b)}<i /></span>
+        <span className="anneau__val anneau__val--b">{fmt(a)}</span>
+        <span className="anneau__vs">vs</span>
+        <span className="anneau__val anneau__val--r">{fmt(b)}</span>
       </div>
     </div>
   );
