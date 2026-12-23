@@ -77,9 +77,11 @@ function PostGame({ platform, match }: { platform: Platform; match: MatchDto }) 
 
   return (
     <div className="partie">
-      <MatchEntete match={match} vue={vue} score={scores.get(vue.puuid)} dragon={dragon} compact={compact} />
-      <div className="partie__corps-onglets">
+      <div className="partie__haut">
+        <MatchEntete match={match} vue={vue} score={scores.get(vue.puuid)} dragon={dragon} compact={compact} />
         <Tabs tabs={tabs} active={onglet} onChange={change} />
+      </div>
+      <div className="partie__corps-onglets">
         <div ref={zone} key={onglet}>
           {onglet === 'teams' && <OngletEquipes rows={rows} match={match} dragon={dragon} ranks={ranks} scores={scores} moiPuuid={moi ? vue.puuid : null} />}
           {onglet === 'duels' && <OngletDuels rows={rows} dragon={dragon} compact={compact} />}

@@ -454,7 +454,6 @@
 .bannis { display: flex; align-items: center; gap: 6px; padding: 4px 6px; color: var(--ink-3); }
 .banni { display: inline-flex; border-radius: 6px; overflow: hidden; filter: grayscale(0.7); } .banni__vide { width: 30px; height: 30px; background: #04111d; border-radius: 6px; }
 .note-bas { color: var(--ink-3); font-size: 0.8125rem; margin: 6px 4px 0; }
-@media (max-width: 1280px) { .jr { grid-template-columns: 56px minmax(190px, 1.4fr) 72px 150px 104px minmax(100px, 1fr) 96px auto; } .jr .jr__vision, .jr--tete span:nth-child(8) { display: none; } .jr--tete { grid-template-columns: minmax(190px, 1.4fr) 72px 150px 104px minmax(100px, 1fr) 96px auto; } }
 @media (max-width: 1000px) { .jr__rang { display: none; } .resume__haut { grid-template-columns: 1fr; } .resume__equipe--rouge { align-items: flex-start; } }
 
 .duel2 { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr minmax(260px, 420px) 1fr; grid-template-areas: 'g role d' 'g stats d' 'jg . jd' 'ec ec ec'; gap: 6px 18px; padding: 18px 24px; border-radius: 18px; background: var(--bg-1); border: 1px solid var(--glass-border); }
@@ -494,3 +493,34 @@
 .topbar__gauche { display: flex; align-items: center; gap: 16px; }
 .topbar__retour { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; font: inherit; font-weight: 600; color: #cdbe91; cursor: pointer; border-radius: 10px; background: rgb(4 17 29 / 0.8); border: 1px solid rgb(200 170 110 / 0.34); }
 .topbar__retour:hover { color: var(--ink); background: rgb(255 255 255 / 0.1); }
+
+/* En-tête de la partie : reste visible pendant qu'on défile (seule la marge du menu disparaît) */
+.partie .bandeau { display: none; }
+.partie__haut { position: sticky; top: -76px; z-index: 12; margin: 0 calc(-1 * var(--page-pad)); padding: 0 var(--page-pad) 14px; background: var(--bg-0); box-shadow: 0 14px 28px rgb(0 0 0 / 0.45); border-bottom: 1px solid rgb(200 170 110 / 0.22); }
+.partie__haut > .bandeau { display: block; position: absolute; inset: 0; height: auto; }
+.partie__haut > .partie__tete, .partie__haut > .tabs { position: relative; z-index: 2; }
+.partie__haut .partie__tete { min-height: 0; padding: 76px 0 26px; }
+.partie__corps-onglets { margin-top: 18px; }
+.partie__haut .tabs { width: 100%; }
+
+.equipes__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .equipes__cols { grid-template-columns: 1fr; } }
+.equipes__titre { margin: 0 0 14px; font-size: 1.25rem; }
+.equipes__cols .equipe__tete { flex-direction: column; gap: 2px; padding: 4px 6px; }
+.jr { grid-template-columns: 54px minmax(0, 1fr) 74px 142px !important; grid-template-areas: 'niv id score rang' 'niv stats stats stats'; gap: 8px 12px; padding: 10px 14px 10px 0; align-items: center; }
+.jr .jr__niveau { grid-area: niv; }
+.jr__identite { grid-area: id; } .jr__score { grid-area: score; } .jr__rang { grid-area: rang; }
+.jr__stats { grid-area: stats; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.jr__stats .jr__degats { width: 120px; } .jr__vision { display: flex; flex-direction: column; } .jr__vision small { color: var(--ink-3); }
+.jr__stats .jr__objets { margin-left: auto; }
+.jr .ligne__image { width: 120px; }
+.jr__rang span { font-size: 0.875rem; white-space: nowrap; }
+.record { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--row); border: 1px solid rgb(200 170 110 / 0.18); min-width: 0; }
+.record > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; } .record small { color: var(--ink-3); } .record em { font-style: normal; color: var(--ink-2); font-size: 0.875rem; }
+.record--bleu b { color: var(--win); } .record--rouge b { color: var(--loss); }
+.records { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.resume__haut--bas { grid-template-columns: 110px 1fr 110px; }
+
+.deroule__haut { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .deroule__haut { grid-template-columns: 1fr; } }
+.deroule__aide { margin: 6px 0 12px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.45; }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { KEY_POINT_RULES, type CompactTimeline, type DataDragon, type GameRow, type KeyPoint, type ObjectiveEvent } from '@xeneon/core';
-import { LineChart, type ChartMarker } from '../../components/LineChart';
+import { LineChart } from '../../components/LineChart';
 import { formatDuration } from '../../format';
 import { matchLabels as ML, partieLabels as L } from '../../i18n/fr';
 import { ItemIcon } from '../../ui/GameIcons';
@@ -37,11 +37,6 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
   if (!compact) return <div className="panneau"><p className="muted">{L.timelineMissing}</p></div>;
 
   const points = serie.map((y, i) => ({ x: xs[i]!, y }));
-  const marques: ChartMarker[] = compact.keyPoints.map((k) => {
-    const x = Math.min(k.t, compact.durationMs) / 60_000;
-    const i = Math.min(serie.length - 1, Math.round(x));
-    return { x, y: serie[i] ?? 0, tone: 'real' };
-  });
   const max = Math.max(compact.durationMs, 1);
   const objs = compact.objectives.filter((o) => o.kind !== 'tower');
   const build = compact.builds[joueur];
@@ -54,6 +49,7 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
 
   return (
     <div className="deroule">
+      <div className="deroule__haut">
       <section className="panneau" data-a>
         <header className="deroule__tete">
           <h2>{mode === 'gold' ? L.goldGap : L.csGap}</h2>
@@ -62,8 +58,8 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
             <button type="button" className={`puce${mode === 'cs' ? ' puce--on' : ''}`} aria-pressed={mode === 'cs'} onClick={() => setMode('cs')}>CS</button>
           </div>
         </header>
-        <p className="xs muted"><b className="texte-win">{L.blue}</b> au-dessus de zéro, <b className="texte-loss">{L.red}</b> en dessous.</p>
-        <LineChart lisse zeroLine points={points} markers={marques} yLabel={signe} xFormat={(x) => `${Math.round(x)} min`} tipFormat={(p) => `${mmss(p.x * 60_000)}, ${signe(p.y)} ${unite}`} />
+        <p className="deroule__aide">Chaque point de la courbe est l’écart entre les deux équipes à cette minute. Quand elle est <b className="texte-win">au-dessus de la ligne pointillée, l’équipe bleue est devant</b> ; <b className="texte-loss">en dessous, c’est la rouge</b>. Survole la courbe pour lire la valeur.</p>
+        <LineChart lisse zeroLine points={points}  height={250} yLabel={signe} xFormat={(x) => `${Math.round(x)} min`} tipFormat={(p) => `${mmss(p.x * 60_000)}, ${signe(p.y)} ${unite}`} />
         <div className="lignes-obj" aria-label={ML.objectives}>
           {[100, 200].map((id) => (
             <div key={id} className="lignes-obj__ligne">
@@ -83,6 +79,7 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
 
       <section className="panneau" data-a>
         <h2>{L.keyPoints}</h2>
+        <p className="deroule__aide">Les moments qui ont fait basculer la partie, dans l’ordre.</p>
         <ol className="points">
           {compact.keyPoints.map((k, i) => (
             <li key={i}><span className="points__icone"><Icon name={ICONE[k.id]} size={15} /></span><strong>{mmss(k.t)}</strong><span>{texte(k, rows, compact)}</span></li>
@@ -96,9 +93,11 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
           </ul>
         </details>
       </section>
+      </div>
 
       <section className="panneau" data-a>
         <header className="deroule__tete"><h2>{L.itemsSkills}</h2><Select value={joueur} options={options} onChange={setJoueur} label={L.itemsSkills} minWidth={320} /></header>
+        <p className="deroule__aide">Choisis un joueur : la grille montre l’ordre dans lequel il a monté ses compétences (le chiffre est le niveau), puis ses achats avec l’heure.</p>
         {build ? (
           <>
             <div className="comp">

@@ -8,7 +8,7 @@ import { nombre, nomJoueur } from './donnees';
 function valeur(id: string, v: number | null): string {
   if (v === null) return '–';
   if (id === 'kp') return `${pct(v)} %`;
-  if (id === 'gold') return nombre(Math.round(v / 100) * 100);
+  if (id === 'gold') return nombre(Math.round(v));
   if (id === 'damage') return String(Math.round(v));
   return oneDecimal(v);
 }
@@ -19,7 +19,7 @@ function Ecart({ min, or, cs, bleu, rouge }: { min: number; or: number | null; c
   const meneur = avantBleu ? bleu : rouge;
   const csMeneur = avantBleu ? cs : -cs;
   return (
-    <span className="duel2__ecart">{L.atMin(min)} <b className={avantBleu ? 'texte-win' : 'texte-loss'}>{nomJoueur(meneur)}</b> +{nombre(Math.abs(Math.round(or / 50) * 50))} {L.gold}, {csMeneur >= 0 ? '+' : '−'}{Math.abs(csMeneur)} {L.cs}</span>
+    <span className="duel2__ecart">{L.atMin(min)} <b className={avantBleu ? 'texte-win' : 'texte-loss'}>{nomJoueur(meneur)}</b> +{nombre(Math.abs(Math.round(or)))} {L.gold}, {csMeneur >= 0 ? '+' : '−'}{Math.abs(csMeneur)} {L.cs}</span>
   );
 }
 
