@@ -1,7 +1,7 @@
 /** Tous les libellés de l'interface. Pour ajouter l'anglais : dupliquer ce fichier en `en.ts` et choisir à l'exécution. */
 export const t = {
   appName: 'Xeneon LoL',
-  nav: { search: 'Recherche', settings: 'Réglages', about: 'À propos', keyOk: 'Clé active', keyMissing: 'Clé manquante' },
+  nav: { search: 'Recherche', settings: 'Réglages', about: 'À propos', keyOk: 'Clé active', keyMissing: 'Clé manquante', compareWithMe: 'Comparer avec moi' },
   search: {
     title: 'Rechercher un joueur',
     subtitle: 'Statistiques, habitudes, meilleures parties et partie en cours — à partir des données officielles de Riot.',
@@ -98,6 +98,40 @@ export const accueilLabels = {
   noFavorites: 'Aucun favori pour l’instant. Ajoute un joueur avec l’étoile.',
   noRecents: 'Aucune recherche récente.',
   opening: (id: string) => `Ouverture du profil de ${id}…`,
+};
+
+export const REGION_LONGUE: Record<string, string> = {
+  euw1: 'Europe de l’Ouest', eun1: 'Europe du Nord-Est', tr1: 'Turquie', ru: 'Russie', me1: 'Moyen-Orient', na1: 'Amérique du Nord', br1: 'Brésil',
+  la1: 'Amérique latine Nord', la2: 'Amérique latine Sud', kr: 'Corée', jp1: 'Japon', oc1: 'Océanie', ph2: 'Philippines', sg2: 'Singapour',
+  th2: 'Thaïlande', tw2: 'Taïwan', vn2: 'Vietnam',
+};
+
+export const profilLabels = {
+  mine: 'Mon compte',
+  playsMostly: (champ: string, role: string) => `Joue surtout ${champ}${role ? ` en ${role}` : ''}`,
+  lastTen: (w: number, l: number) => `10 dernières : ${w} victoire${w > 1 ? 's' : ''}, ${l} défaite${l > 1 ? 's' : ''}`,
+  liveButton: 'Voir la partie en cours',
+  lpBefore: (lp: number, next: string) => `${lp} LP avant ${next}`,
+  winsLosses: (w: number, l: number) => `${w} victoire${w > 1 ? 's' : ''}, ${l} défaite${l > 1 ? 's' : ''}`,
+  last30: '30 derniers jours',
+  curveNote: (g: number) => `Courbe estimée à ${g} LP par partie, de moins en moins précise en remontant.`,
+  last20: '20 dernières parties',
+  vsBefore: 'vs 20 d’avant',
+  statRows: { wr: 'Victoires', kda: 'KDA', cs: 'CS par minute', vision: 'Vision par minute', dmg: 'Dégâts par minute', kp: 'Participation' },
+  mostPlayed: 'Champions les plus joués',
+  analysed: (n: number) => `Sur ${n} parties analysées`,
+  games: (n: number) => `${n} partie${n > 1 ? 's' : ''}`,
+  today: 'Aujourd’hui',
+  yesterday: 'Hier',
+  winsLossShort: (w: number, l: number) => `${w}V ${l}D`,
+  showMore: (n: number) => `Afficher plus de parties (${n} restantes)`,
+  queueAll: 'Toutes',
+  allChamps: 'Champion',
+  details: 'Détail de la partie',
+  thisGame: 'Cette partie',
+  yourAvg: 'Ta moyenne',
+  notCounted: 'Non compté',
+  noScore: 'Pas assez de parties pour noter',
 };
 
 export const PLATFORM_LABELS: Record<string, string> = {

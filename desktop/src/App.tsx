@@ -43,44 +43,53 @@ function Routes() {
   );
 }
 
-export function App() {
-  const load = useSettings((s) => s.load);
+/** Écrans dont l'illustration monte derrière le menu. */
+const SUR_BANDEAU = /^\/(summoner|match|live|compare\/)/;
+
+function Coque() {
+  const [location] = useLocation();
   const loaded = useSettings((s) => s.loaded);
   const keyConfigured = useSettings((s) => s.keyConfigured);
-  useEffect(() => { void load(); }, [load]);
+  return (
+    <div className={`app${SUR_BANDEAU.test(location) ? ' app--bandeau' : ''}`}>
+      <header className="topbar">
+        <Link className="topbar__marque" to="/"><LogoMark size={28} /><span>{t.appName}</span></Link>
+        <nav className="topnav" aria-label="Navigation principale">
+          <NavLink to="/" icon="search">{t.nav.search}</NavLink>
+          <NavLink to="/compare" icon="compare">{cmpLabels.nav}</NavLink>
+          <NavLink to="/settings" icon="settings">{t.nav.settings}</NavLink>
+        </nav>
+        <div className="topbar__droite">
+          {loaded && (
+            <Link className="topbar__cle" to="/settings" title={keyConfigured ? t.nav.keyOk : t.errors.noKey}>
+              <span className={`topbar__point${keyConfigured ? ' topbar__point--ok' : ''}`} />
+              <span>{keyConfigured ? t.nav.keyOk : t.nav.keyMissing}</span>
+            </Link>
+          )}
+          <NavLink to="/about" icon="info" discret>{t.nav.about}</NavLink>
+        </div>
+      </header>
+      <main className="main">
+        <div className="container">
+          {loaded && !keyConfigured && (
+            <div className="notice notice--info reveal">
+              <Icon name="key" size={18} />
+              <div>{t.errors.noKey} <Link to="/settings">{t.nav.settings}</Link></div>
+            </div>
+          )}
+          <Routes />
+        </div>
+      </main>
+    </div>
+  );
+}
 
+export function App() {
+  const load = useSettings((s) => s.load);
+  useEffect(() => { void load(); }, [load]);
   return (
     <Router hook={useHashLocation}>
-      <div className="app">
-        <header className="topbar">
-          <Link className="topbar__marque" to="/"><LogoMark size={28} /><span>{t.appName}</span></Link>
-          <nav className="topnav" aria-label="Navigation principale">
-            <NavLink to="/" icon="search">{t.nav.search}</NavLink>
-            <NavLink to="/compare" icon="compare">{cmpLabels.nav}</NavLink>
-            <NavLink to="/settings" icon="settings">{t.nav.settings}</NavLink>
-          </nav>
-          <div className="topbar__droite">
-            {loaded && (
-              <Link className="topbar__cle" to="/settings" title={keyConfigured ? t.nav.keyOk : t.errors.noKey}>
-                <span className={`topbar__point${keyConfigured ? ' topbar__point--ok' : ''}`} />
-                <span>{keyConfigured ? t.nav.keyOk : t.nav.keyMissing}</span>
-              </Link>
-            )}
-            <NavLink to="/about" icon="info" discret>{t.nav.about}</NavLink>
-          </div>
-        </header>
-        <main className="main">
-          <div className="container">
-            {loaded && !keyConfigured && (
-              <div className="notice notice--info reveal">
-                <Icon name="key" size={18} />
-                <div>{t.errors.noKey} <Link to="/settings">{t.nav.settings}</Link></div>
-              </div>
-            )}
-            <Routes />
-          </div>
-        </main>
-      </div>
+      <Coque />
     </Router>
   );
 }

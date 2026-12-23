@@ -1,29 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRoute } from 'wouter';
-import { championStats, computePlayerTags, isPlatform, parseRiotId, rankLabel, snapshotChanged, summarize, type DataDragon, type GameRow, type Platform, type RankSnapshotRow } from '@xeneon/core';
+import { championStats, computePlayerTags, isPlatform, parseRiotId, snapshotChanged, type Platform, type RankSnapshotRow } from '@xeneon/core';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
-import { RankCard } from '../components/RankCard';
 import { Skeleton } from '../components/Skeleton';
-import { StatTile } from '../components/StatTile';
-import { pct } from '../format';
-import { cmpLabels, labels, liveLabels, t } from '../i18n/fr';
+import { REGION_LONGUE, labels, profilLabels as P, t } from '../i18n/fr';
 import { explainError } from '../platform/errors';
 import { addFavorite, addRecent, addSnapshot, listFavorites, listSnapshots, removeFavorite, type PlayerRef } from '../platform/db';
 import { riotClient } from '../platform/services';
 import { loadProfileHeader, type ProfileHeader } from '../profile/loadProfile';
+import type { DataDragon, GameRow } from '@xeneon/core';
 import { useSettings } from '../store/settings';
 import { useAsync } from '../useAsync';
 import { useDragon } from '../useDragon';
 import { useGameRows } from '../useGameRows';
-import { ChampionIcon } from '../ui/GameIcons';
 import { Icon } from '../ui/Icon';
-import { RankEmblem } from '../ui/RankEmblem';
-import { RoleIcon } from '../ui/RoleIcon';
+import { Illustration } from '../ui/Illustration';
 import { Tabs } from '../ui/Tabs';
 import { Tag } from '../ui/Tag';
 import { Tooltip } from '../ui/Tooltip';
+import { useCascade } from '../ui/mouvement';
 import { comparePath } from './Compare';
+import { ProfilRail } from './profile/ProfilRail';
 import { BestTab } from './profile/BestTab';
 import { ChampionsTab } from './profile/ChampionsTab';
 import { HabitsTab } from './profile/HabitsTab';
@@ -56,9 +54,9 @@ export function Summoner() {
   return (
     <>
       {state.status === 'loading' && (
-        <div className="stack" aria-busy="true" aria-label={t.profile.loading}>
-          <Skeleton height="13rem" radius="22px" />
-          <div className="profile-layout"><div className="stack"><Skeleton height="10rem" radius="20px" /><Skeleton height="10rem" radius="20px" /></div><Skeleton height="30rem" radius="20px" /></div>
+        <div className="profil profil--charge" aria-busy="true" aria-label={t.profile.loading}>
+          <div className="profil__tete"><Skeleton width="116px" height="116px" radius="26px" /><div className="stack" style={{ flex: 1 }}><Skeleton width="40%" height="3rem" radius="12px" /><Skeleton width="60%" height="1.4rem" radius="8px" /></div></div>
+          <div className="profil__corps"><div className="profil__rail"><Skeleton height="16rem" radius="18px" /><Skeleton height="9rem" radius="18px" /></div><Skeleton height="34rem" radius="18px" /></div>
         </div>
       )}
       {state.status === 'error' && <ErrorState message={explainError(state.error)} onRetry={reload} />}
@@ -68,38 +66,26 @@ export function Summoner() {
   );
 }
 
-/** Dix dernières parties en pastilles victoire/défaite, survol = détail. */
-function FormDots({ rows, dragon }: { rows: GameRow[]; dragon: DataDragon }) {
-  const last = rows.filter((r) => !r.remake).slice(0, 10).reverse();
-  if (last.length === 0) return null;
+/** Dix dernières parties : visages des champions, barre bleue (victoire) ou rouge (défaite) dessous. */
+function DixDernieres({ rows, dragon }: { rows: GameRow[]; dragon: DataDragon }) {
+  const dix = rows.filter((r) => !r.remake).slice(0, 10);
+  if (dix.length === 0) return null;
+  const v = dix.filter((r) => r.win).length;
+  const libelle = P.lastTen(v, dix.length - v);
   return (
-    <div className="form-dots" aria-label="Dix dernières parties">
-      <span className="xs faint">10 dernières</span>
-      {last.map((r) => (
-        <Tooltip key={r.matchId} content={`${r.win ? 'Victoire' : 'Défaite'} · ${dragon.championName(r.championId) ?? r.championName} · ${r.kills}/${r.deaths}/${r.assists}`}>
-          <span className={`form-dot form-dot--${r.win ? 'win' : 'loss'}`} />
-        </Tooltip>
-      ))}
+    <div className="forme10">
+      <div className="forme10__faces" role="img" aria-label={libelle}>
+        {dix.map((r) => (
+          <Tooltip key={r.matchId} focusable={false} content={`${r.win ? 'Victoire' : 'Défaite'} · ${dragon.championName(r.championId) ?? r.championName} · ${r.kills}/${r.deaths}/${r.assists}`}>
+            <span className="forme10__case">
+              {dragon.imageUrls.champion(r.championId) ? <img src={dragon.imageUrls.champion(r.championId)!} alt="" width={30} height={30} draggable={false} /> : <span className="forme10__vide" />}
+              <span className={`forme10__barre forme10__barre--${r.win ? 'win' : 'loss'}`} />
+            </span>
+          </Tooltip>
+        ))}
+      </div>
+      <span className="forme10__texte">{libelle}</span>
     </div>
-  );
-}
-
-function SummaryTiles({ rows }: { rows: GameRow[] }) {
-  const played = rows.filter((r) => !r.remake);
-  const cur = summarize(played.slice(0, 20));
-  const prev = played.length >= 30 ? summarize(played.slice(20, 40)) : null;
-  const trend = (a: number | null, b: number | null | undefined, mult = 1, decimals = 1, suffix = '') =>
-    a !== null && b != null && prev && prev.games >= 10 ? { delta: (a - b) * mult, decimals, suffix } : null;
-  if (cur.games < 3) return null;
-  return (
-    <section className="tiles reveal" style={{ '--i': 3 } as React.CSSProperties} aria-label="Forme sur les 20 dernières parties">
-      <StatTile icon="trophy" label="Winrate" value={cur.winrate === null ? null : cur.winrate * 100} suffix=" %" hint={`${cur.games} dernières`} trend={trend(cur.winrate, prev?.winrate, 100, 0, ' pts')} />
-      <StatTile icon="swords" label="KDA" value={cur.kda} decimals={1} trend={trend(cur.kda, prev?.kda)} />
-      <StatTile icon="target" label="CS / min" value={cur.csPerMin} decimals={1} trend={trend(cur.csPerMin, prev?.csPerMin)} />
-      <StatTile icon="eye" label="Vision / min" value={cur.visionPerMin} decimals={1} trend={trend(cur.visionPerMin, prev?.visionPerMin)} />
-      <StatTile icon="bolt" label="Dégâts / min" value={cur.damagePerMin} trend={trend(cur.damagePerMin, prev?.damagePerMin, 1, 0)} />
-      <StatTile icon="users" label="Part. kills" value={cur.killParticipation === null ? null : cur.killParticipation * 100} suffix=" %" trend={trend(cur.killParticipation, prev?.killParticipation, 100, 0, ' pts')} />
-    </section>
   );
 }
 
@@ -109,9 +95,12 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
   const { dragon, ready } = useDragon();
   const mine = useSettings((s) => s.settings);
   const [tab, setTab] = useState<TabId>('overview');
+  const [sens, setSens] = useState(0);
+  const [champion, setChampion] = useState('');
   const [favorite, setFavorite] = useState(false);
   const [snapshots, setSnapshots] = useState<RankSnapshotRow[]>([]);
   const game = useGameRows(platform, puuid);
+  const panneau = useRef<HTMLDivElement>(null);
 
   const me = parseRiotId(mine.my_riot_id);
   const isMine =
@@ -158,93 +147,68 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
 
   const rows = game.rows ?? [];
   const main = useMemo(() => championStats(rows)[0], [rows]);
-  const mainRole = useMemo(() => {
-    const c = new Map<string, number>();
-    for (const r of rows) if (r.position && !r.remake) c.set(r.position, (c.get(r.position) ?? 0) + 1);
-    return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  }, [rows]);
   const tags = useMemo(() => computePlayerTags(rows).slice(0, 7), [rows]);
-  const tabs = (Object.keys(labels.tabs) as TabId[]).map((id) => ({ id, label: labels.tabs[id], icon: TAB_ICONS[id] }));
+  const tabs = (Object.keys(labels.tabs) as TabId[]).map((id) => ({ id, label: labels.tabs[id] }));
   const iconUrl = summoner ? dragon.imageUrls.profileIcon(summoner.profileIconId) : null;
   const riotId = `${account.gameName}#${account.tagLine}`;
-  const mainKey = main ? dragon.champion(main.championId)?.key : undefined;
-  const splash = mainKey ? dragon.imageUrls.splash(mainKey, 0) : null;
-  const best = solo ?? flex;
+  const roleTexte = main?.mainRole ? (main.mainRole === 'BOTTOM' ? 'ADC' : (labels.roles[main.mainRole] ?? '').toLowerCase()) : '';
+  const idTabs = tabs.map((x) => x.id);
+  const changeTab = (next: TabId) => {
+    setSens(Math.sign(idTabs.indexOf(next) - idTabs.indexOf(tab)));
+    setTab(next);
+  };
+  useCascade(panneau, tab, sens);
 
   return (
-    <>
-      <section className="glass hero-card reveal">
-        {splash && <div className="hero-card__bg" style={{ backgroundImage: `url(${splash})` }} aria-hidden />}
-        <div className="hero-card__veil" aria-hidden />
-        <div className="hero-card__content">
-          <div className="hero-card__avatar">
-            {iconUrl ? <img src={iconUrl} alt="" width={96} height={96} draggable={false} /> : <span className="skeleton" style={{ width: 96, height: 96, borderRadius: 26 }} />}
-            {summoner && <span className="hero-card__level">{summoner.summonerLevel}</span>}
-          </div>
+    <div className="profil">
+      <div className="bandeau" aria-hidden>
+        <div className="bandeau__image"><Illustration dragon={dragon} championId={main?.championId} position="50% 22%" /></div>
+      </div>
 
-          <div className="hero-card__main">
-            <div className="row" style={{ gap: 8 }}>
-              <span className="chip">{platform.toUpperCase()}</span>
-              {tracked && <span className="chip chip--gold"><Icon name="star" size={12} filled />{labels.tracked}</span>}
-            </div>
-            <h1 className="hero-card__name">{account.gameName}<span>#{account.tagLine}</span></h1>
-            <div className="row" style={{ gap: 8 }}>
-              {best && (
-                <span className="chip chip--rank"><RankEmblem tier={best.tier} size={26} />{rankLabel(best.tier, best.rank)} · {best.leaguePoints} LP</span>
-              )}
-              {main && (
-                <Tooltip content={`${main.games} parties · ${pct(main.winrate)} % de victoires · KDA ${main.kda.toFixed(1).replace('.', ',')}`}>
-                  <span className="chip chip--accent"><ChampionIcon dragon={dragon} championId={main.championId} name={main.championName} size={20} round />Main : {dragon.championName(main.championId) ?? main.championName}</span>
-                </Tooltip>
-              )}
-              {mainRole && <span className="chip"><RoleIcon role={mainRole} size={16} />{labels.roles[mainRole]}</span>}
-            </div>
-            {tags.length > 0 && (
-              <div className="tags">
-                {tags.map((tg) => <Tag key={tg.id} label={tg.label} level={tg.level} hint={tg.hint} explain={tg.explain} />)}
-              </div>
-            )}
-            <FormDots rows={rows} dragon={dragon} />
+      <section className="profil__tete" aria-label="Joueur">
+        <div className="profil__identite">
+          <div className="avatar-or">
+            {iconUrl ? <img src={iconUrl} alt="" width={116} height={116} draggable={false} /> : <span className="skeleton" style={{ width: '100%', height: '100%', borderRadius: 23 }} />}
+            {summoner && <span className="avatar-or__niveau">{summoner.summonerLevel}</span>}
           </div>
-
-          <div className="hero-card__actions">
-            <Link className="btn btn--primary" to={`/live/${platform}/${encodeURIComponent(riotId)}`}><Icon name="live" size={16} />{liveLabels.title}</Link>
-            {!isMine && me.ok && (
-              <Link className="btn" to={comparePath(mine.my_platform, `${me.value.gameName}#${me.value.tagLine}`, platform, riotId)}><Icon name="compare" size={16} />{cmpLabels.withMe}</Link>
-            )}
-            {!isMine && (
-              <button className="btn" onClick={() => void toggleFollow()} aria-pressed={favorite}><Icon name="star" size={16} filled={favorite} />{favorite ? labels.unfollow : labels.follow}</button>
-            )}
+          <div className="profil__texte">
+            <h1 className="profil__nom">{account.gameName}<span>#{account.tagLine}</span></h1>
+            <div className="profil__meta">
+              {tracked && <span className="profil__moi"><Icon name="star" size={16} filled />{isMine ? P.mine : labels.tracked}</span>}
+              <span>{REGION_LONGUE[platform] ?? platform.toUpperCase()}</span>
+              {main && <span>{P.playsMostly(dragon.championName(main.championId) ?? main.championName, roleTexte)}</span>}
+            </div>
+            {tags.length > 0 && <div className="profil__tags">{tags.map((tg) => <Tag key={tg.id} label={tg.label} level={tg.level} hint={tg.hint} explain={tg.explain} />)}</div>}
+          </div>
+        </div>
+        <div className="profil__droite">
+          <DixDernieres rows={rows} dragon={dragon} />
+          <div className="profil__actions">
+            {!isMine && me.ok && <Link className="btn-ghost" to={comparePath(mine.my_platform, `${me.value.gameName}#${me.value.tagLine}`, platform, riotId)}>{t.nav.compareWithMe}</Link>}
+            {!isMine && <button type="button" className="btn-ghost" onClick={() => void toggleFollow()} aria-pressed={favorite}><Icon name="star" size={16} filled={favorite} />{favorite ? labels.unfollow : labels.follow}</button>}
+            <Link className="btn-or" to={`/live/${platform}/${encodeURIComponent(riotId)}`}><Icon name="live" size={18} />{P.liveButton}</Link>
           </div>
         </div>
       </section>
 
-      <div className="profile-layout">
-        <aside className="profile-rail">
-          <RankCard title={t.profile.soloDuo} entry={solo} index={1} />
-          <RankCard title={t.profile.flex} entry={flex} index={2} />
-          <SummaryTiles rows={rows} />
-          <div className="sync">
-            {game.syncing && game.progress && (
-              <div className="sync__row reveal">
-                <Icon name="refresh" size={14} className="spin" />
-                <span className="xs muted">{labels.progress(game.progress.done, game.progress.total)}</span>
-                <div className="progress grow"><div className="progress__fill" style={{ width: `${game.progress.total ? (game.progress.done / game.progress.total) * 100 : 0}%` }} /></div>
-              </div>
-            )}
-            {!game.syncing && game.progress && <div className="xs faint">{labels.progressDone(game.progress.done)}{game.progress.failed > 0 && ` · ${game.progress.failed} illisible(s)`}</div>}
-            {game.error && <ErrorState message={game.error} />}
-          </div>
-        </aside>
-
-        <div className="profile-main">
-          <Tabs tabs={tabs} active={tab} onChange={setTab} />
-          <div key={tab} className="tab-panel">
+      <div className="profil__corps">
+        <ProfilRail solo={solo} flex={flex} rows={rows} dragon={dragon} onPickChampion={(id) => { setChampion(String(id)); changeTab('overview'); }} />
+        <div className="profil__main">
+          {game.syncing && game.progress && (
+            <div className="sync__row reveal" role="status">
+              <Icon name="refresh" size={14} className="spin" />
+              <span className="xs muted">{labels.progress(game.progress.done, game.progress.total)}</span>
+              <div className="progress grow"><div className="progress__fill" style={{ width: `${game.progress.total ? (game.progress.done / game.progress.total) * 100 : 0}%` }} /></div>
+            </div>
+          )}
+          {game.error && <ErrorState message={game.error} />}
+          <Tabs tabs={tabs} active={tab} onChange={changeTab} />
+          <div ref={panneau} key={tab}>
             {game.rows === null ? (
               <div className="stack" aria-busy="true">{[0, 1, 2, 3].map((i) => <Skeleton key={i} height="6rem" radius="14px" />)}</div>
             ) : (
               <>
-                {tab === 'overview' && <OverviewTab rows={rows} dragon={dragon} platform={platform} key={ready ? 'r' : 'n'} />}
+                {tab === 'overview' && <OverviewTab rows={rows} dragon={dragon} platform={platform} champion={champion} setChampion={setChampion} key={ready ? 'r' : 'n'} />}
                 {tab === 'champions' && <ChampionsTab rows={rows} dragon={dragon} platform={platform} puuid={puuid} />}
                 {tab === 'habits' && <HabitsTab rows={rows} />}
                 {tab === 'best' && <BestTab rows={rows} dragon={dragon} platform={platform} />}
@@ -254,6 +218,6 @@ function Profile({ platform, header }: { platform: Platform; header: ProfileHead
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

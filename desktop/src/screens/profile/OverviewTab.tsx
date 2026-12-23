@@ -1,88 +1,92 @@
-import { useMemo, useState } from 'react';
-import { groupSessions, queueLabel, scoreGames, SCORE_FORMULA, type DataDragon, type GameRow } from '@xeneon/core';
+import { useMemo, useRef, useState } from 'react';
+import { scoreGames, summarize, SCORE_FORMULA, type DataDragon, type GameRow } from '@xeneon/core';
 import { EmptyState } from '../../components/EmptyState';
-import { MatchRow } from '../../components/MatchRow';
-import { labels } from '../../i18n/fr';
+import { MatchRow, fileCourte, type Moyennes } from '../../components/MatchRow';
+import { cleJour, libelleJour } from '../../format';
+import { labels, profilLabels as P } from '../../i18n/fr';
 import { Select } from '../../ui/Select';
-import { VirtualList } from '../../ui/VirtualList';
+import { useCascade } from '../../ui/mouvement';
 
-type Item = { kind: 'header'; text: string; wins: number; games: number } | { kind: 'game'; row: GameRow };
+const PAR_PAGE = 20;
+const FILES = [{ id: '', label: P.queueAll }, { id: '420', label: 'Solo/Duo' }, { id: '440', label: 'Flex' }, { id: '450', label: 'ARAM' }];
+const ROLES = [['TOP', 'Top'], ['JUNGLE', 'Jungle'], ['MIDDLE', 'Mid'], ['BOTTOM', 'ADC'], ['UTILITY', 'Support']] as const;
 
-export const ROW_H = 100;
-const HEAD_H = 44;
-const heightOf = (it: Item) => (it.kind === 'header' ? HEAD_H : ROW_H);
-
-export function OverviewTab({ rows, dragon, platform }: { rows: GameRow[]; dragon: DataDragon; platform: string }) {
+export function OverviewTab({ rows, dragon, platform, champion, setChampion }: {
+  rows: GameRow[]; dragon: DataDragon; platform: string; champion: string; setChampion: (id: string) => void;
+}) {
   const [queue, setQueue] = useState('');
-  const [champion, setChampion] = useState('');
   const [role, setRole] = useState('');
-  const now = Date.now();
+  const [visibles, setVisibles] = useState(PAR_PAGE);
+  const zone = useRef<HTMLDivElement>(null);
+  const maintenant = Date.now();
 
-  const queueOptions = useMemo(() => [{ value: '', label: labels.overview.all }, ...[...new Set(rows.map((r) => r.queueId))].map((q) => ({ value: String(q), label: queueLabel(q) }))], [rows]);
+  const scores = useMemo(() => new Map((scoreGames(rows) ?? []).map((s) => [s.row.matchId, s.score])), [rows]);
+  const moyennes = useMemo<Moyennes>(() => {
+    const s = summarize(rows);
+    return { kda: s.kda, csPerMin: s.csPerMin, damagePerMin: s.damagePerMin, visionPerMin: s.visionPerMin, killParticipation: s.killParticipation };
+  }, [rows]);
   const championOptions = useMemo(() => {
     const m = new Map(rows.map((r) => [r.championId, dragon.championName(r.championId) ?? r.championName] as const));
-    return [
-      { value: '', label: labels.overview.all },
-      ...[...m.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => ({
-        value: String(id),
-        label: name,
-        icon: dragon.imageUrls.champion(id) ? <img className="sel__img" src={dragon.imageUrls.champion(id)!} alt="" width={20} height={20} /> : undefined,
-      })),
-    ];
+    return [{ value: '', label: P.allChamps }, ...[...m.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => ({
+      value: String(id), label: name,
+      icon: dragon.imageUrls.champion(id) ? <img className="sel__img" src={dragon.imageUrls.champion(id)!} alt="" width={20} height={20} /> : undefined,
+    }))];
   }, [rows, dragon]);
-  const roleOptions = useMemo(() => [{ value: '', label: labels.overview.all }, ...Object.entries(labels.roles).map(([value, label]) => ({ value, label }))], []);
-  const scores = useMemo(() => new Map((scoreGames(rows) ?? []).map((s) => [s.row.matchId, s.score])), [rows]);
+  const autresFiles = useMemo(() => [...new Set(rows.map((r) => r.queueId))].filter((q) => ![420, 440, 450].includes(q)), [rows]);
 
-  const filtered = useMemo(
-    () => rows.filter((r) => (!queue || String(r.queueId) === queue) && (!champion || String(r.championId) === champion) && (!role || r.position === role)),
+  const filtrees = useMemo(
+    () => rows.filter((r) => (!queue || String(r.queueId) === queue) && (!champion || String(r.championId) === champion) && (!role || r.position === role)).sort((a, b) => b.gameEnd - a.gameEnd),
     [rows, queue, champion, role],
   );
-  const items = useMemo(() => {
-    const out: Item[] = [];
-    const sessions = groupSessions(filtered).reverse();
-    sessions.forEach((s, i) => {
-      const wins = s.games.filter((g) => g.win).length;
-      out.push({ kind: 'header', text: labels.overview.session(sessions.length - i, s.games.length, wins), wins, games: s.games.length });
-      for (const g of [...s.games].reverse()) out.push({ kind: 'game', row: g });
-    });
-    for (const r of filtered.filter((x) => x.remake)) out.push({ kind: 'game', row: r });
+  const affichees = filtrees.slice(0, visibles);
+  const jours = useMemo(() => {
+    const out: Array<{ cle: string; label: string; ts: number; parties: GameRow[]; v: number; d: number }> = [];
+    for (const r of affichees) {
+      const k = cleJour(r.gameEnd);
+      let g = out.at(-1);
+      if (!g || g.cle !== k) out.push((g = { cle: k, label: libelleJour(r.gameEnd, maintenant), ts: r.gameEnd, parties: [], v: 0, d: 0 }));
+      g.parties.push(r);
+      if (!r.remake) (r.win ? g.v++ : g.d++);
+    }
     return out;
-  }, [filtered]);
+  }, [affichees, maintenant]);
 
+  useCascade(zone, `${queue}|${role}|${champion}`);
   if (rows.length === 0) return <EmptyState icon="list" message={labels.overview.noHistory} />;
-  const wins = filtered.filter((r) => r.win && !r.remake).length;
-  const played = filtered.filter((r) => !r.remake).length;
+  const reste = filtrees.length - affichees.length;
+  let n = 0;
 
   return (
-    <>
-      <div className="toolbar">
-        <div className="filters">
-          <label className="field"><span className="field__label">{labels.overview.filterQueue}</span><Select value={queue} options={queueOptions} onChange={setQueue} label={labels.overview.filterQueue} minWidth={200} /></label>
-          <label className="field"><span className="field__label">{labels.overview.filterChampion}</span><Select value={champion} options={championOptions} onChange={setChampion} label={labels.overview.filterChampion} minWidth={220} /></label>
-          <label className="field"><span className="field__label">{labels.overview.filterRole}</span><Select value={role} options={roleOptions} onChange={setRole} label={labels.overview.filterRole} minWidth={160} /></label>
+    <div ref={zone}>
+      <div className="filtres" data-a>
+        <div className="puces" role="group" aria-label={labels.overview.filterQueue}>
+          {FILES.map((f) => <button key={f.id} type="button" className="puce" aria-pressed={queue === f.id} onClick={() => (setQueue(f.id), setVisibles(PAR_PAGE))}>{f.label}</button>)}
+          {autresFiles.length > 0 && <Select value={autresFiles.map(String).includes(queue) ? queue : ''} options={[{ value: '', label: 'Autres files' }, ...autresFiles.map((q) => ({ value: String(q), label: fileCourte(q) }))]} onChange={(v) => (setQueue(v), setVisibles(PAR_PAGE))} label="Autres files" minWidth={170} className="sel--compact" />}
         </div>
-        <div className="toolbar__count"><strong>{played}</strong> parties · <span className="win-text">{wins} V</span> · <span className="loss-text">{played - wins} D</span></div>
+        <span className="filtres__trait" aria-hidden />
+        <div className="puces" role="group" aria-label={labels.overview.filterRole}>
+          {ROLES.map(([id, nom]) => <button key={id} type="button" className="puce" aria-pressed={role === id} onClick={() => (setRole(role === id ? '' : id), setVisibles(PAR_PAGE))}>{nom}</button>)}
+        </div>
+        <Select value={champion} options={championOptions} onChange={(v) => (setChampion(v), setVisibles(PAR_PAGE))} label={labels.overview.filterChampion} minWidth={220} />
       </div>
-      {items.length === 0 ? (
+
+      {jours.length === 0 ? (
         <EmptyState icon="search" message={labels.overview.noGames} />
       ) : (
-        <VirtualList
-          items={items}
-          heightOf={heightOf}
-          gap={8}
-          getKey={(it) => (it.kind === 'header' ? `h-${it.text}` : it.row.matchId)}
-          render={(item) =>
-            item.kind === 'header' ? (
-              <div className="session-header">
-                <span>{item.text}</span>
-                <span className="session-header__bar"><span style={{ width: `${(item.wins / Math.max(1, item.games)) * 100}%` }} /></span>
-              </div>
-            ) : (
-              <MatchRow row={item.row} dragon={dragon} now={now} score={scores.get(item.row.matchId)} scoreHint={SCORE_FORMULA} href={`/match/${platform}/${item.row.matchId}`} />
-            )
-          }
-        />
+        jours.map((j) => (
+          <section key={j.cle} className="jour">
+            <header className="jour__tete" data-a><h2>{j.label}</h2><span>{P.winsLossShort(j.v, j.d)}</span></header>
+            <div className="jour__liste">
+              {j.parties.map((r) => (
+                <div key={r.matchId} data-a={n < 16 ? '' : undefined}>
+                  <MatchRow row={r} dragon={dragon} score={scores.get(r.matchId)} scoreHint={SCORE_FORMULA} href={`/match/${platform}/${r.matchId}`} moyennes={moyennes} retard={n++} />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))
       )}
-    </>
+      {reste > 0 && <button type="button" className="plus" onClick={() => setVisibles((v) => v + PAR_PAGE)}>{P.showMore(reste)}</button>}
+    </div>
   );
 }

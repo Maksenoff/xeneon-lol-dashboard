@@ -74,23 +74,25 @@ export function LpTab({ rows, solo, flex, snapshots, tracked, platform, puuid, o
     const hi = Math.max(...points.map((p) => p.value));
     const refLines: RefLine[] = [];
     for (let v = Math.ceil(lo / 100) * 100; v <= hi; v += 100) if (span < 1600 || v % 400 === 0) refLines.push({ y: v, label: rankLabel(rankFromAbsolute(v).tier, rankFromAbsolute(v).division) });
+    // Parties espacées régulièrement (index), dates en bas : les longues pauses ne déforment pas la courbe.
+    const indexProche = (t: number) => points.reduce((best, p, i) => (Math.abs(p.t - t) < Math.abs(points[best]!.t - t) ? i : best), 0);
     const markers: ChartMarker[] = [
-      ...(points.length <= 160 ? points.map((p): ChartMarker => ({ x: p.t, y: p.value, tone: p.win ? 'win' : 'loss' })) : []),
+      ...(points.length <= 160 ? points.map((p, i): ChartMarker => ({ x: i, y: p.value, tone: p.win ? 'win' : 'loss' })) : []),
       ...real.flatMap((s): ChartMarker[] => {
         const v = absoluteLp(s.tier, s.division, s.lp);
-        return v === null ? [] : [{ x: s.takenAt, y: v, tone: 'real' }];
+        return v === null ? [] : [{ x: indexProche(s.takenAt), y: v, tone: 'real' }];
       }),
     ];
     return (
       <LineChart
         compact={!big}
-        dashed
-        points={points.map((p) => ({ x: p.t, y: p.value }))}
+        lisse
+        points={points.map((p, i) => ({ x: i, y: p.value }))}
         markers={markers}
         refLines={refLines}
         yLabel={fmtY(big)}
-        xFormat={day}
-        tipFormat={(pt, i) => `${new Date(pt.x).toLocaleDateString('fr-FR')} · ${fmtY(true)(pt.y)} · ${points[i]?.win ? 'victoire' : 'défaite'} (estimé)`}
+        xFormat={(x) => day(points[Math.max(0, Math.min(points.length - 1, Math.round(x)))]!.t)}
+        tipFormat={(pt, i) => `${new Date(points[i]!.t).toLocaleDateString('fr-FR')} · ${fmtY(true)(pt.y)} · ${points[i]?.win ? 'victoire' : 'défaite'} (estimé)`}
       />
     );
   };

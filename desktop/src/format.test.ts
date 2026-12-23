@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatKda, formatPts, pct, timeAgo } from './format';
+import { cleJour, formatDuration, formatKda, formatPts, libelleJour, pct, timeAgo } from './format';
 
 describe('format', () => {
   it('durée, KDA et pourcentage', () => {
@@ -22,5 +22,13 @@ describe('format', () => {
     expect(formatPts(1_970_889)).toBe('1,9 M');
     expect(formatPts(4_800)).toBe('4,8 K');
     expect(formatPts(850)).toBe('850');
+  });
+  it('libellés de jour', () => {
+    const now = new Date(2026, 11, 23, 15, 0).getTime();
+    expect(libelleJour(new Date(2026, 11, 23, 1).getTime(), now)).toBe('Aujourd’hui');
+    expect(libelleJour(new Date(2026, 11, 22, 23).getTime(), now)).toBe('Hier');
+    expect(libelleJour(new Date(2026, 11, 20, 12).getTime(), now)).toBe('Dimanche 20 décembre');
+    expect(libelleJour(new Date(2025, 0, 5, 12).getTime(), now)).toContain('2025');
+    expect(cleJour(new Date(2026, 11, 20, 1).getTime())).toBe(cleJour(new Date(2026, 11, 20, 23).getTime()));
   });
 });

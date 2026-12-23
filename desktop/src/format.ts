@@ -32,3 +32,20 @@ export function formatPts(n: number): string {
   if (n >= 1_000) return `${trim(n / 1000)} K`;
   return String(n);
 }
+
+const cle = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+/** Clé de jour locale (pour regrouper les parties). */
+export const cleJour = (ts: number): string => cle(new Date(ts));
+
+/** « Aujourd'hui », « Hier », sinon « Dimanche 20 décembre ». */
+export function libelleJour(ts: number, maintenant = Date.now()): string {
+  const d = new Date(ts);
+  const n = new Date(maintenant);
+  if (cle(d) === cle(n)) return 'Aujourd’hui';
+  const hier = new Date(n);
+  hier.setDate(n.getDate() - 1);
+  if (cle(d) === cle(hier)) return 'Hier';
+  const texte = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== n.getFullYear() ? { year: 'numeric' as const } : {}) });
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}

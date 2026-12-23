@@ -37,7 +37,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: TabDe
   }
 
   return (
-    <div ref={root} className="tabs glass" role="tablist" onKeyDown={onKey}>
+    <div ref={root} className="tabs" role="tablist" onKeyDown={onKey}>
       <span className="tabs__indicator" aria-hidden />
       {tabs.map((tab) => (
         <button key={tab.id} data-tab={tab.id} role="tab" tabIndex={tab.id === active ? 0 : -1} aria-selected={tab.id === active} className="tabs__tab" onClick={() => onChange(tab.id)}>

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { courbe } from '../ui/mouvement';
 
 export interface ChartPoint {
   x: number;
@@ -16,7 +17,7 @@ export interface RefLine {
  * Courbe SVG légère : aire dégradée, repère au survol avec valeur exacte, marqueurs (victoire/défaite),
  * lignes de repère (ex. limites de divisions). Version compacte pour les tableaux de bord, grande pour l'agrandissement.
  */
-export function LineChart({ points, yLabel, xFormat, tipFormat, markers, refLines, compact = false, zeroLine = false, dashed = false, height }: {
+export function LineChart({ points, yLabel, xFormat, tipFormat, markers, refLines, compact = false, zeroLine = false, dashed = false, lisse = false, height }: {
   points: ChartPoint[];
   yLabel: (y: number) => string;
   xFormat: (x: number) => string;
@@ -28,6 +29,8 @@ export function LineChart({ points, yLabel, xFormat, tipFormat, markers, refLine
   zeroLine?: boolean;
   /** Trait pointillé : donnée estimée. */
   dashed?: boolean;
+  /** Courbe lissée passant exactement par chaque point (sans jamais dépasser entre deux). */
+  lisse?: boolean;
   height?: number;
 }) {
   const gid = useId();
@@ -53,7 +56,21 @@ export function LineChart({ points, yLabel, xFormat, tipFormat, markers, refLine
     return { x0, x1, lo, hi, sx, sy };
   }, [points, markers, width, h, zeroLine, pad.l, pad.r, pad.t, pad.b]);
 
-  const line = points.map((p, i) => `${i ? 'L' : 'M'}${g.sx(p.x).toFixed(1)},${g.sy(p.y).toFixed(1)}`).join(' ');
+  const line = useMemo(() => {
+    if (lisse && points.length > 2) {
+      const f = courbe(points.map((p) => p.y));
+      const pas = points.length > 80 ? 2 : 6;
+      const n = (points.length - 1) * pas;
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / pas;
+        const a = points[Math.min(points.length - 1, Math.floor(t))]!;
+        const b = points[Math.min(points.length - 1, Math.floor(t) + 1)]!;
+        const x = a.x + (b.x - a.x) * (t - Math.floor(t));
+        return `${i ? 'L' : 'M'}${g.sx(x).toFixed(1)},${g.sy(f(t)).toFixed(1)}`;
+      }).join(' ');
+    }
+    return points.map((p, i) => `${i ? 'L' : 'M'}${g.sx(p.x).toFixed(1)},${g.sy(p.y).toFixed(1)}`).join(' ');
+  }, [points, g, lisse]);
   const area = `${line} L${g.sx(points.at(-1)!.x).toFixed(1)},${h - pad.b} L${g.sx(points[0]!.x).toFixed(1)},${h - pad.b} Z`;
   const hp = hover === null ? null : points[hover]!;
   const ticks = compact ? [g.lo, g.hi] : [g.lo, g.lo + (g.hi - g.lo) / 3, g.lo + ((g.hi - g.lo) * 2) / 3, g.hi];
