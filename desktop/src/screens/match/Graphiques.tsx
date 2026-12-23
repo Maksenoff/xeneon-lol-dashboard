@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { scoreTier } from '@xeneon/core';
 import { calme } from '../../ui/mouvement';
 
 /** Nombre qui monte de 0 à sa valeur (immédiat si les animations sont coupées). */
@@ -26,26 +27,65 @@ function useMonte(): boolean {
   return m;
 }
 
-/** Anneau bleu/rouge : la part de chaque équipe sur un total. */
+/** Anneau bleu/rouge « cadran » : couronne graduée dorée, arcs dégradés lumineux, disque central. */
 export function Anneau({ nom, a, b, fmt }: { nom: string; a: number; b: number; fmt: (n: number) => string }) {
   const monte = useMonte();
-  const R = 44;
+  const id = useId().replace(/:/g, '');
+  const R = 54;
   const C = 2 * Math.PI * R;
   const part = a + b > 0 ? a / (a + b) : 0.5;
-  const trou = 5;
-  const lb = Math.max(0, part * C - trou);
-  const lr = Math.max(0, (1 - part) * C - trou);
+  const trou = 9;
+  const lb = Math.max(0.5, part * C - trou);
+  const lr = Math.max(0.5, (1 - part) * C - trou);
+  const arcs = (
+    <g transform="rotate(-90 80 80)" fill="none" strokeWidth="10" strokeLinecap="round">
+      <circle cx="80" cy="80" r={R} stroke={`url(#${id}r)`} strokeDasharray={`${monte ? lr : 0} ${C}`} strokeDashoffset={-(part * C + trou / 2)} />
+      <circle cx="80" cy="80" r={R} stroke={`url(#${id}b)`} strokeDasharray={`${monte ? lb : 0} ${C}`} strokeDashoffset={-trou / 2} />
+    </g>
+  );
   return (
     <div className="anneau">
-      <svg viewBox="0 0 120 120" role="img" aria-label={`${nom} : ${fmt(a)} contre ${fmt(b)}`}>
-        <g transform="rotate(-90 60 60)" fill="none" strokeWidth="13" strokeLinecap="round">
-          <circle className="anneau__r" cx="60" cy="60" r={R} stroke="var(--loss)" strokeDasharray={`${monte ? lr : 0} ${C}`} strokeDashoffset={-(part * C)} />
-          <circle className="anneau__b" cx="60" cy="60" r={R} stroke="var(--win)" strokeDasharray={`${monte ? lb : 0} ${C}`} />
-        </g>
-        <text x="60" y="58" textAnchor="middle" className="anneau__pct">{Math.round(part * 100)} %</text>
-        <text x="60" y="76" textAnchor="middle" className="anneau__nom">{nom}</text>
+      <svg viewBox="0 0 160 160" role="img" aria-label={`${nom} : ${fmt(a)} contre ${fmt(b)}`}>
+        <defs>
+          <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#bfe8ff" /><stop offset="1" stopColor="#3d93e8" /></linearGradient>
+          <linearGradient id={`${id}r`} x1="1" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ffc2c7" /><stop offset="1" stopColor="#ee4d5c" /></linearGradient>
+          <radialGradient id={`${id}d`} cx="50%" cy="38%" r="70%"><stop offset="0" stopColor="#10283b" /><stop offset="1" stopColor="#030d17" /></radialGradient>
+          <filter id={`${id}g`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
+        </defs>
+        <circle className="anneau__graduation" cx="80" cy="80" r="73" />
+        <circle className="anneau__filet" cx="80" cy="80" r="68" />
+        <g opacity="0.55" filter={`url(#${id}g)`}>{arcs}</g>
+        {arcs}
+        <circle className="anneau__disque" cx="80" cy="80" r="43" fill={`url(#${id}d)`} />
+        <text x="80" y="82" textAnchor="middle" className="anneau__pct">{Math.round(part * 100)}<tspan className="anneau__sym">%</tspan></text>
+        <text x="80" y="102" textAnchor="middle" className="anneau__nom">{nom}</text>
       </svg>
-      <div className="anneau__vals"><b className="texte-win">{fmt(a)}</b><b className="texte-loss">{fmt(b)}</b></div>
+      <div className="anneau__vals">
+        <span className="anneau__val anneau__val--b"><i />{fmt(a)}</span>
+        <span className="anneau__val anneau__val--r">{fmt(b)}<i /></span>
+      </div>
+    </div>
+  );
+}
+
+const PALIER_CLASSE: Record<string, string> = { legend: 'legend', excellent: 'excellent', great: 'great', good: 'good', average: 'average', poor: 'poor', bad: 'bad' };
+
+/** Jauge de score : l'arc se remplit jusqu'à la note et prend la couleur de son palier. */
+export function ScoreAnneau({ score }: { score: number | null | undefined }) {
+  const monte = useMonte();
+  const id = useId().replace(/:/g, '');
+  if (score === null || score === undefined) return <div className="sa sa--vide"><strong>–</strong></div>;
+  const R = 24;
+  const C = 2 * Math.PI * R;
+  const palier = PALIER_CLASSE[scoreTier(score)] ?? 'average';
+  return (
+    <div className={`sa sa--${palier}`}>
+      <svg viewBox="0 0 58 58" aria-hidden>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--c1)" /><stop offset="1" stopColor="var(--c2)" /></linearGradient></defs>
+        <circle className="sa__piste" cx="29" cy="29" r={R} />
+        <circle className="sa__arc" cx="29" cy="29" r={R} stroke={`url(#${id})`} strokeDasharray={`${monte ? (Math.min(100, score) / 100) * C : 0} ${C}`} transform="rotate(-90 29 29)" />
+      </svg>
+      <strong>{Math.floor(score)}</strong>
     </div>
   );
 }
