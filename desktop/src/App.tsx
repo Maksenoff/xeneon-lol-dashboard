@@ -55,7 +55,7 @@ function Coque() {
   const loaded = useSettings((s) => s.loaded);
   const keyConfigured = useSettings((s) => s.keyConfigured);
   return (
-    <div className={`app${SUR_BANDEAU.test(location) ? ' app--bandeau' : ''}`}>
+    <div className={`app${SUR_BANDEAU.test(location) ? ' app--bandeau' : ''}${/^\/match/.test(location) ? ' app--fige' : ''}`}>
       <header className="topbar">
         <div className="topbar__gauche">
           {SOUS_ECRAN.test(location) && (

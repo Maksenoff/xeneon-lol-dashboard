@@ -3,9 +3,11 @@ import { laneDuels, type CompactTimeline, type DataDragon, type GameRow } from '
 import { oneDecimal, pct } from '../../format';
 import { labels, matchLabels as ML, partieLabels as L } from '../../i18n/fr';
 import { Illustration } from '../../ui/Illustration';
+import { Radar } from './Graphiques';
 import { nombre, nomJoueur } from './donnees';
 
 function valeur(id: string, v: number | null): string {
+  if (v !== null && id === 'vision') return oneDecimal(v);
   if (v === null) return '–';
   if (id === 'kp') return `${pct(v)} %`;
   if (id === 'gold') return nombre(Math.round(v));
@@ -35,20 +37,20 @@ export function OngletDuels({ rows, dragon, compact }: { rows: GameRow[]; dragon
             <div className="duel2__art duel2__art--g"><Illustration dragon={dragon} championId={d.a.championId} position="50% 25%" /></div>
             <div className="duel2__art duel2__art--d"><Illustration dragon={dragon} championId={d.b.championId} position="50% 25%" /></div>
             <header className="duel2__role">{labels.roles[d.position]}</header>
-            <div className="duel2__stats">
-              {d.stats.map((s) => {
-                const max = Math.max(s.a ?? 0, s.b ?? 0, 1e-9);
-                const tete = s.a !== null && s.b !== null && s.a !== s.b ? (s.a > s.b ? 'a' : 'b') : null;
-                return (
-                  <div key={s.id} className="duel2__ligne">
-                    <span className={`duel2__v duel2__v--a${tete === 'a' ? ' duel2__v--tete' : ''}`}>{valeur(s.id, s.a)}</span>
-                    <span className="duel2__piste duel2__piste--a"><span className={tete === 'b' ? 'est-faible' : ''} style={{ width: `${((s.a ?? 0) / max) * 100}%` }} /></span>
-                    <span className="duel2__nom">{ML.duelStats[s.id]}</span>
-                    <span className="duel2__piste duel2__piste--b"><span className={tete === 'a' ? 'est-faible' : ''} style={{ width: `${((s.b ?? 0) / max) * 100}%` }} /></span>
-                    <span className={`duel2__v duel2__v--b${tete === 'b' ? ' duel2__v--tete' : ''}`}>{valeur(s.id, s.b)}</span>
-                  </div>
-                );
-              })}
+            <div className="duel2__centre">
+              <Radar axes={d.stats.map((s) => ML.duelStats[s.id])} a={d.stats.map((s) => (s.a ?? 0) / Math.max(s.a ?? 0, s.b ?? 0, 1e-9))} b={d.stats.map((s) => (s.b ?? 0) / Math.max(s.a ?? 0, s.b ?? 0, 1e-9))} taille={290} />
+              <div className="duel2__stats">
+                {d.stats.map((s) => {
+                  const tete = s.a !== null && s.b !== null && s.a !== s.b ? (s.a > s.b ? 'a' : 'b') : null;
+                  return (
+                    <div key={s.id} className="duel2__ligne">
+                      <span className={`duel2__v duel2__v--a${tete === 'a' ? ' duel2__v--tete' : ''}`}>{valeur(s.id, s.a)}</span>
+                      <span className="duel2__nom">{ML.duelStats[s.id]}</span>
+                      <span className={`duel2__v duel2__v--b${tete === 'b' ? ' duel2__v--tete' : ''}`}>{valeur(s.id, s.b)}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
             <div className="duel2__joueur duel2__joueur--g"><strong>{nomJoueur(d.a)}</strong><span>{dragon.championName(d.a.championId) ?? d.a.championName}</span><b>{d.a.kills}/{d.a.deaths}/{d.a.assists}</b></div>
             <div className="duel2__joueur duel2__joueur--d"><strong>{nomJoueur(d.b)}</strong><span>{dragon.championName(d.b.championId) ?? d.b.championName}</span><b>{d.b.kills}/{d.b.deaths}/{d.b.assists}</b></div>

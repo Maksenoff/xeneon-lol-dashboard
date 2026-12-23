@@ -6,26 +6,8 @@ import { ChampionIcon, ItemIcon, RuneIcon, SpellIcon } from '../../ui/GameIcons'
 import { Illustration } from '../../ui/Illustration';
 import { RankEmblem } from '../../ui/RankEmblem';
 import { teinte } from '../accueilLogique';
+import { Anneau, Radar, useCompte } from './Graphiques';
 import { aObjectifs, bilanEquipe, nombre, nomJoueur, roleCourt, type BilanEquipe } from './donnees';
-
-function Barres({ lignes }: { lignes: Array<[string, number, number]> }) {
-  return (
-    <div className="resume__barres">
-      {lignes.map(([nom, x, y]) => {
-        const max = Math.max(x, y, 1);
-        return (
-          <div key={nom} className="resume__ligne">
-            <b className="resume__v resume__v--bleu">{nombre(x)}</b>
-            <span className="resume__piste"><span className="resume__trait resume__trait--bleu" style={{ width: `${(x / max) * 100}%` }} /></span>
-            <span className="resume__nom">{nom}</span>
-            <span className="resume__piste"><span className="resume__trait resume__trait--rouge" style={{ width: `${(y / max) * 100}%` }} /></span>
-            <b className="resume__v resume__v--rouge">{nombre(y)}</b>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function Resume({ a, b, afficheObjectifs }: { a: BilanEquipe; b: BilanEquipe; afficheObjectifs: boolean }) {
   const objs: Array<[string, number, number]> = [
@@ -36,7 +18,11 @@ function Resume({ a, b, afficheObjectifs }: { a: BilanEquipe; b: BilanEquipe; af
     <section className="panneau resume" data-a>
       <div className="resume__haut">
         <div className="resume__equipe resume__equipe--bleue"><strong>{L.blueTeam}</strong><span>{a.win ? L.win : L.loss}</span></div>
-        <Barres lignes={[['Kills', a.kills, b.kills], ['Or', a.gold, b.gold], ['Dégâts', a.damage, b.damage]]} />
+        <div className="anneaux">
+          <Anneau nom="Kills" a={a.kills} b={b.kills} fmt={nombre} />
+          <Anneau nom="Or" a={a.gold} b={b.gold} fmt={nombre} />
+          <Anneau nom="Dégâts" a={a.damage} b={b.damage} fmt={nombre} />
+        </div>
         <div className="resume__equipe resume__equipe--rouge"><strong>{L.redTeam}</strong><span>{b.win ? L.win : L.loss}</span></div>
       </div>
       {afficheObjectifs && (
@@ -50,31 +36,70 @@ function Resume({ a, b, afficheObjectifs }: { a: BilanEquipe; b: BilanEquipe; af
   );
 }
 
+function Comparatif({ rows, a, b, dureeMin }: { rows: GameRow[]; a: BilanEquipe; b: BilanEquipe; dureeMin: number }) {
+  const somme = (id: number, f: (r: GameRow) => number) => rows.filter((r) => r.teamId === id).reduce((n, r) => n + f(r), 0);
+  const lignes: Array<[string, number, number, string?]> = [
+    ['Kills', a.kills, b.kills], ['Assistances', a.assists, b.assists], ['Morts', a.deaths, b.deaths, 'moins'],
+    ['CS', somme(100, (r) => r.cs), somme(200, (r) => r.cs)], ['Vision', somme(100, (r) => r.vision), somme(200, (r) => r.vision)],
+    ['Dégâts par min', Math.round(a.damage / dureeMin), Math.round(b.damage / dureeMin)], ['Or par min', Math.round(a.gold / dureeMin), Math.round(b.gold / dureeMin)],
+  ];
+  const radar = lignes.filter((l) => l[3] !== 'moins');
+  return (
+    <section className="panneau comparatif" data-a>
+      <h2 className="equipes__titre">Comparatif des équipes</h2>
+      <div className="comparatif__corps">
+        <Radar axes={radar.map((l) => l[0])} a={radar.map((l) => l[1] / Math.max(l[1], l[2], 1))} b={radar.map((l) => l[2] / Math.max(l[1], l[2], 1))} />
+        <div className="comparatif__table">
+          <div className="comparatif__tete"><b className="texte-win">{L.blueTeam}</b><span /><b className="texte-loss">{L.redTeam}</b></div>
+          {lignes.map(([nom, x, y, sens]) => {
+            const meilleur = x === y ? 0 : (x > y) === (sens !== 'moins') ? 1 : 2;
+            return (
+              <div key={nom} className="comparatif__ligne">
+                <b className={meilleur === 1 ? 'texte-win' : 'faint'}>{nombre(x)}</b><span>{nom}</span><b className={meilleur === 2 ? 'texte-loss' : 'faint'}>{nombre(y)}</b>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Record({ nom, valeur, unite, fmt, joueur, dragon, rang }: { nom: string; valeur: number; unite: string; fmt: (n: number) => string; joueur: GameRow; dragon: DataDragon; rang: number }) {
+  const v = useCompte(valeur);
+  return (
+    <div className={`record record--${joueur.teamId === 100 ? 'bleu' : 'rouge'}`} style={{ '--retard': `${rang * 70}ms` } as React.CSSProperties} data-a>
+      <span className="record__art"><Illustration dragon={dragon} championId={joueur.championId} position="50% 18%" /></span>
+      <ChampionIcon dragon={dragon} championId={joueur.championId} size={44} />
+      <span className="record__texte">
+        <small>{nom}</small>
+        <b>{fmt(Math.round(v * 10) / 10)}<i>{unite}</i></b>
+        <em className="truncate">{nomJoueur(joueur)}</em>
+      </span>
+    </div>
+  );
+}
+
 function Records({ rows, dragon }: { rows: GameRow[]; dragon: DataDragon }) {
-  const mins = Math.max(1, (rows[0]?.durationS ?? 60) / 60);
-  const kda = (r: GameRow) => (r.kills + r.assists) / Math.max(1, r.deaths);
-  const defs: Array<[string, (r: GameRow) => number, (v: number) => string]> = [
-    ['Le plus de kills', (r) => r.kills, (v) => `${v} kills`],
-    ['Le plus d’assistances', (r) => r.assists, (v) => `${v} assistances`],
-    ['Le meilleur KDA', kda, (v) => oneDecimal(v)],
-    ['Le plus de dégâts', (r) => r.damage, (v) => nombre(v)],
-    ['Le plus d’or', (r) => r.gold, (v) => nombre(v)],
-    ['Le plus de CS', (r) => r.cs, (v) => `${v} (${oneDecimal(v / mins)}/min)`],
-    ['La meilleure vision', (r) => r.vision, (v) => `${v}`],
-    ['Le plus de morts', (r) => r.deaths, (v) => `${v} morts`],
+  const kda = (r: GameRow) => Math.round(((r.kills + r.assists) / Math.max(1, r.deaths)) * 10) / 10;
+  const entier = (n: number) => nombre(Math.round(n));
+  const defs: Array<[string, (r: GameRow) => number, (v: number) => string, string]> = [
+    ['Le plus de kills', (r) => r.kills, entier, 'kills'],
+    ['Le plus d’assistances', (r) => r.assists, entier, 'assist.'],
+    ['Le meilleur KDA', kda, (v) => oneDecimal(v), ''],
+    ['Le plus de dégâts', (r) => r.damage, entier, ''],
+    ['Le plus d’or', (r) => r.gold, entier, ''],
+    ['Le plus de CS', (r) => r.cs, entier, `CS`],
+    ['La meilleure vision', (r) => r.vision, entier, ''],
+    ['Le plus de morts', (r) => r.deaths, entier, 'morts'],
   ];
   return (
     <section className="panneau" data-a>
       <h2 className="equipes__titre">Records de la partie</h2>
       <div className="records">
-        {defs.map(([nom, f, fmt]) => {
+        {defs.map(([nom, f, fmt, unite], i) => {
           const best = rows.reduce((m, r) => (f(r) > f(m) ? r : m), rows[0]!);
-          return (
-            <div key={nom} className={`record record--${best.teamId === 100 ? 'bleu' : 'rouge'}`}>
-              <ChampionIcon dragon={dragon} championId={best.championId} size={38} />
-              <span><small>{nom}</small><b>{fmt(f(best))}</b><em className="truncate">{nomJoueur(best)}</em></span>
-            </div>
-          );
+          return <Record key={nom} nom={nom} valeur={f(best)} unite={unite ? ` ${unite}` : ''} fmt={fmt} joueur={best} dragon={dragon} rang={i} />;
         })}
       </div>
     </section>
@@ -88,8 +113,8 @@ function Bannis({ liste, dragon }: { liste: BilanEquipe['bans']; dragon: DataDra
   );
 }
 
-function LigneJoueur({ r, dragon, rang, score, moi, match, degatsMax }: {
-  r: GameRow; dragon: DataDragon; rang: LeagueEntryDto | null | undefined; score?: PlayerMatchScore; moi: boolean; match: MatchDto; degatsMax: number;
+function LigneJoueur({ r, dragon, rang, score, moi, match }: {
+  r: GameRow; dragon: DataDragon; rang: LeagueEntryDto | null | undefined; score?: PlayerMatchScore; moi: boolean; match: MatchDto;
 }) {
   const brut = match.info.participants.find((p) => p.puuid === r.puuid);
   const styles = brut?.perks?.styles;
@@ -99,29 +124,25 @@ function LigneJoueur({ r, dragon, rang, score, moi, match, degatsMax }: {
     <div className={`ligne jr${moi ? ' ligne--moi' : ''}`} data-a>
       <span className="ligne__image"><Illustration dragon={dragon} championId={r.championId} position="50% 20%" /></span>
       <span className="jr__niveau">{r.champLevel ?? '–'}</span>
-      <div className="jr__identite">
-        <span className="jr__icones">
-          <SpellIcon dragon={dragon} spellId={r.spell1} size={24} /><RuneIcon dragon={dragon} runeId={styles?.[0]?.selections[0]?.perk} size={24} />
-          <SpellIcon dragon={dragon} spellId={r.spell2} size={24} /><RuneIcon dragon={dragon} runeId={styles?.[1]?.style} size={24} />
-        </span>
-        <span className="jr__nom"><strong className="truncate">{r.riotIdName ?? nom}<small>#{r.riotIdTag}</small></strong><span className="truncate">{nom}{r.position ? `, ${roleCourt(r.position)}` : ''}</span></span>
-      </div>
-      <div className="jr__score">{score ? <><strong>{Math.round(score.score)}</strong>{score.badge && <span className={score.badge === 'MVP' ? 'badge-mvp' : 'badge-ace'}>{score.badge}</span>}</> : '–'}</div>
+      <span className="jr__icones">
+        <SpellIcon dragon={dragon} spellId={r.spell1} size={24} /><RuneIcon dragon={dragon} runeId={styles?.[0]?.selections[0]?.perk} size={24} />
+        <SpellIcon dragon={dragon} spellId={r.spell2} size={24} /><RuneIcon dragon={dragon} runeId={styles?.[1]?.style} size={24} />
+      </span>
+      <span className="jr__nom"><strong className="truncate">{r.riotIdName ?? nom}<small>#{r.riotIdTag}</small></strong><span className="truncate">{nom}{r.position ? `, ${roleCourt(r.position)}` : ''}</span></span>
+      <div className="jr__score"><strong>{score ? Math.round(score.score) : '–'}</strong>{score?.badge && <span className={score.badge === 'MVP' ? 'badge-mvp' : 'badge-ace'}>{score.badge}</span>}</div>
       <div className="jr__rang">
         {rang === undefined ? <span className="faint">…</span> : rang ? (
-          <><RankEmblem tier={rang.tier} size={36} /><span><b style={{ color: teinte(rang.tier) }}>{rankLabel(rang.tier, rang.rank)}</b><small>{rang.leaguePoints} LP</small></span></>
+          <><RankEmblem tier={rang.tier} size={34} /><span><b style={{ color: teinte(rang.tier) }}>{rankLabel(rang.tier, rang.rank)}</b><small>{rang.leaguePoints} LP</small></span></>
         ) : <span className="jr__sans">{L.unranked}</span>}
       </div>
       <div className="jr__stats">
-      <div className="jr__kda"><b>{r.kills} / <i>{r.deaths}</i> / {r.assists}</b><small>{formatKda(r.kills, r.deaths, r.assists)} KDA{r.killParticipation === null ? '' : `, ${pct(r.killParticipation)} %`}</small></div>
-      <div className="jr__degats">
-        <span className="jr__degats-haut"><b>{nombre(r.damage)}</b><small>{r.damageShare === null ? '' : `${pct(r.damageShare)} %`}</small></span>
-        <span className="jr__piste"><span className={r.teamId === 100 ? 'jr__trait--bleu' : 'jr__trait--rouge'} style={{ width: `${(r.damage / degatsMax) * 100}%` }} /></span>
+        <div className="cel"><small>KDA</small><b>{r.kills} / <i>{r.deaths}</i> / {r.assists}</b><em>{formatKda(r.kills, r.deaths, r.assists)}{r.killParticipation === null ? '' : ` · ${pct(r.killParticipation)} %`}</em></div>
+        <div className="cel"><small>Dégâts</small><b>{nombre(r.damage)}</b><em>{r.damageShare === null ? '–' : `${pct(r.damageShare)} %`}</em></div>
+        <div className="cel"><small>CS</small><b>{r.cs}</b><em>{oneDecimal(r.cs / mins)} / min</em></div>
+        <div className="cel"><small>Or</small><b>{nombre(r.gold)}</b><em>{nombre(Math.round(r.gold / mins))} / min</em></div>
+        <div className="cel"><small>Vision</small><b>{r.vision}</b><em>{oneDecimal(r.vision / mins)} / min</em></div>
       </div>
-      <div className="jr__farm"><b>{r.cs}</b> <small>({oneDecimal(r.cs / mins)}/min)</small><small>{nombre(r.gold)} or</small></div>
-      <div className="jr__vision"><small>Vision</small><b>{r.vision}</b></div>
-      <div className="jr__objets">{r.items.slice(0, 6).map((id, i) => <ItemIcon key={i} dragon={dragon} itemId={id} size={26} />)}<ItemIcon dragon={dragon} itemId={r.items[6] ?? 0} size={26} /></div>
-      </div>
+      <div className="jr__objets">{r.items.slice(0, 6).map((id, i) => <ItemIcon key={i} dragon={dragon} itemId={id} size={28} />)}<ItemIcon dragon={dragon} itemId={r.items[6] ?? 0} size={28} /></div>
     </div>
   );
 }
@@ -132,7 +153,6 @@ export function OngletEquipes({ rows, match, dragon, ranks, scores, moiPuuid }: 
   const a = useMemo(() => bilanEquipe(rows, match.info.teams, 100), [rows, match]);
   const b = useMemo(() => bilanEquipe(rows, match.info.teams, 200), [rows, match]);
   const dureeMin = Math.max(1, (rows[0]?.durationS ?? 60) / 60);
-  const degatsMax = Math.max(1, ...rows.map((r) => r.damage));
   return (
     <div className="equipes">
       <Resume a={a} b={b} afficheObjectifs={aObjectifs(match)} />
@@ -145,25 +165,14 @@ export function OngletEquipes({ rows, match, dragon, ranks, scores, moiPuuid }: 
           </header>
           <div className="equipe__liste">
             {rows.filter((r) => r.teamId === id).map((r) => (
-              <LigneJoueur key={r.puuid} r={r} dragon={dragon} rang={ranks.get(r.puuid)} score={scores.get(r.puuid)} moi={r.puuid === moiPuuid} match={match} degatsMax={degatsMax} />
+              <LigneJoueur key={r.puuid} r={r} dragon={dragon} rang={ranks.get(r.puuid)} score={scores.get(r.puuid)} moi={r.puuid === moiPuuid} match={match} />
             ))}
           </div>
           <Bannis liste={t.bans} dragon={dragon} />
         </section>
       ))}
       </div>
-      <section className="panneau" data-a>
-        <h2 className="equipes__titre">Comparatif détaillé</h2>
-        <div className="resume__haut resume__haut--bas"><span className="resume__equipe resume__equipe--bleue"><strong>{L.blueTeam}</strong></span>
-          <Barres lignes={[
-            ['Assistances', a.assists, b.assists], ['Morts', a.deaths, b.deaths],
-            ['CS', rows.filter((r) => r.teamId === 100).reduce((n, r) => n + r.cs, 0), rows.filter((r) => r.teamId === 200).reduce((n, r) => n + r.cs, 0)],
-            ['Vision', rows.filter((r) => r.teamId === 100).reduce((n, r) => n + r.vision, 0), rows.filter((r) => r.teamId === 200).reduce((n, r) => n + r.vision, 0)],
-            ['Dégâts par min', Math.round(a.damage / dureeMin), Math.round(b.damage / dureeMin)],
-            ['Or par min', Math.round(a.gold / dureeMin), Math.round(b.gold / dureeMin)],
-          ]} />
-          <span className="resume__equipe resume__equipe--rouge"><strong>{L.redTeam}</strong></span></div>
-      </section>
+      <Comparatif rows={rows} a={a} b={b} dureeMin={dureeMin} />
       <Records rows={rows} dragon={dragon} />
       <p className="note-bas">{L.scoreNote}</p>
     </div>
