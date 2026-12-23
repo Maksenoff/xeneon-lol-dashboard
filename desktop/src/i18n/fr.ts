@@ -106,6 +106,33 @@ export const REGION_LONGUE: Record<string, string> = {
   th2: 'Thaïlande', tw2: 'Taïwan', vn2: 'Vietnam',
 };
 
+export const partieLabels = {
+  backToProfile: (name: string) => `Profil de ${name}`,
+  inGame: (min: string) => `${min} de jeu`,
+  patch: (v: string) => `patch ${v}`,
+  scoreVs10: 'Score face aux 10 joueurs',
+  tabs: { teams: 'Équipes', duels: 'Duels de lane', timeline: 'Déroulé et objets' },
+  blueTeam: 'Équipe bleue', redTeam: 'Équipe rouge', win: 'Victoire', loss: 'Défaite',
+  vs: (a: number, b: number) => `${a} à ${b}`,
+  objectives: { towers: 'Tours', dragons: 'Dragons', barons: 'Nashors', heralds: 'Hérauts', grubs: 'Larves', inhibitors: 'Inhibiteurs' },
+  teamTotals: (k: number, d: number, a: number) => `${k} kills, ${d} morts, ${a} assistances`,
+  cols: { player: 'Joueur', score: 'Score', rank: 'Rang actuel', kda: 'KDA', damage: 'Dégâts', farm: 'CS et or', vision: 'Vision', items: 'Objets' },
+  bans: 'Bannis',
+  scoreNote: 'Le score compare chaque joueur à la moyenne des 10 : KDA 30 %, part des dégâts 25 %, participation 20 %, or par minute 15 %, vision 10 %. MVP : meilleur score chez les gagnants. ACE : meilleur chez les perdants.',
+  unranked: 'Sans rang',
+  atMin: (m: number) => `À ${m} min`,
+  gold: 'or', cs: 'CS',
+  timelineMissing: 'La timeline de cette partie n’est pas disponible : les deux premiers onglets restent complets.',
+  timelineLoading: 'Chargement du déroulé…',
+  goldGap: 'Écart d’or entre les équipes', csGap: 'Écart de CS entre les équipes',
+  aboveLine: (b: string, r: string) => ({ b, r }),
+  keyPoints: 'Points clés', howComputed: 'Comment c’est calculé',
+  itemsSkills: 'Objets et compétences',
+  levelNote: 'Le numéro est le niveau auquel la compétence a été montée.',
+  objectivesLegend: 'Objectifs : D dragon, H héraut, N nashor, L larve du Néant, I inhibiteur',
+  blue: 'Bleue', red: 'Rouge',
+};
+
 export const profilLabels = {
   mine: 'Mon compte',
   playsMostly: (champ: string, role: string) => `Joue surtout ${champ}${role ? ` en ${role}` : ''}`,
