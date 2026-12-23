@@ -46,14 +46,25 @@ function Routes() {
 /** Écrans dont l'illustration monte derrière le menu. */
 const SUR_BANDEAU = /^\/(summoner|match|live|compare\/)/;
 
+/** Écrans qui s'ouvrent depuis un autre : le bouton Retour reste en haut à gauche. */
+const SOUS_ECRAN = /^\/(summoner|match|live|compare\/|about)/;
+
 function Coque() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const retour = () => (history.length > 1 ? history.back() : navigate('/'));
   const loaded = useSettings((s) => s.loaded);
   const keyConfigured = useSettings((s) => s.keyConfigured);
   return (
     <div className={`app${SUR_BANDEAU.test(location) ? ' app--bandeau' : ''}`}>
       <header className="topbar">
+        <div className="topbar__gauche">
+          {SOUS_ECRAN.test(location) && (
+            <button type="button" className="topbar__retour" onClick={retour} aria-label="Retour">
+              <Icon name="back" size={18} /><span>Retour</span>
+            </button>
+          )}
         <Link className="topbar__marque" to="/"><LogoMark size={28} /><span>{t.appName}</span></Link>
+        </div>
         <nav className="topnav" aria-label="Navigation principale">
           <NavLink to="/" icon="search">{t.nav.search}</NavLink>
           <NavLink to="/compare" icon="compare">{cmpLabels.nav}</NavLink>

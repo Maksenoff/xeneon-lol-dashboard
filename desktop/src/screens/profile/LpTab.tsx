@@ -5,6 +5,7 @@ import {
 } from '@xeneon/core';
 import { ChartCard } from '../../components/ChartCard';
 import { EmptyState } from '../../components/EmptyState';
+import { moyenneMobile } from '../../ui/mouvement';
 import { LineChart, type ChartMarker, type RefLine } from '../../components/LineChart';
 import { StatTile } from '../../components/StatTile';
 import { pct } from '../../format';
@@ -70,14 +71,16 @@ export function LpTab({ rows, solo, flex, snapshots, tracked, platform, puuid, o
   const chart = (big: boolean) => {
     if (points.length < 2) return null;
     const span = (summary?.peak ?? 0) - (summary?.trough ?? 0);
-    const lo = Math.min(...points.map((p) => p.value));
-    const hi = Math.max(...points.map((p) => p.value));
+    // Tracé adouci (moyenne mobile) : la valeur exacte de chaque partie reste dans l'infobulle.
+    const lisses = moyenneMobile(points.map((p) => p.value), Math.min(8, Math.max(1, Math.round(points.length / 14))));
+    const lo = Math.min(...lisses);
+    const hi = Math.max(...lisses);
     const refLines: RefLine[] = [];
     for (let v = Math.ceil(lo / 100) * 100; v <= hi; v += 100) if (span < 1600 || v % 400 === 0) refLines.push({ y: v, label: rankLabel(rankFromAbsolute(v).tier, rankFromAbsolute(v).division) });
     // Parties espacées régulièrement (index), dates en bas : les longues pauses ne déforment pas la courbe.
     const indexProche = (t: number) => points.reduce((best, p, i) => (Math.abs(p.t - t) < Math.abs(points[best]!.t - t) ? i : best), 0);
     const markers: ChartMarker[] = [
-      ...(points.length <= 160 ? points.map((p, i): ChartMarker => ({ x: i, y: p.value, tone: p.win ? 'win' : 'loss' })) : []),
+      ...(points.length <= 160 ? points.map((p, i): ChartMarker => ({ x: i, y: lisses[i]!, tone: p.win ? 'win' : 'loss' })) : []),
       ...real.flatMap((s): ChartMarker[] => {
         const v = absoluteLp(s.tier, s.division, s.lp);
         return v === null ? [] : [{ x: indexProche(s.takenAt), y: v, tone: 'real' }];
@@ -87,12 +90,12 @@ export function LpTab({ rows, solo, flex, snapshots, tracked, platform, puuid, o
       <LineChart
         compact={!big}
         lisse
-        points={points.map((p, i) => ({ x: i, y: p.value }))}
+        points={lisses.map((y, i) => ({ x: i, y }))}
         markers={markers}
         refLines={refLines}
         yLabel={fmtY(big)}
         xFormat={(x) => day(points[Math.max(0, Math.min(points.length - 1, Math.round(x)))]!.t)}
-        tipFormat={(pt, i) => `${new Date(points[i]!.t).toLocaleDateString('fr-FR')} · ${fmtY(true)(pt.y)} · ${points[i]?.win ? 'victoire' : 'défaite'} (estimé)`}
+        tipFormat={(pt, i) => `${new Date(points[i]!.t).toLocaleDateString('fr-FR')} · ${fmtY(true)(points[i]!.value)} · ${points[i]?.win ? 'victoire' : 'défaite'} (estimé)`}
       />
     );
   };

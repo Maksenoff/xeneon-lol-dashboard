@@ -32,8 +32,8 @@ export function OngletDuels({ rows, dragon, compact }: { rows: GameRow[]; dragon
         const t = compact?.duels.find((x) => x.position === d.position);
         return (
           <article key={d.position} className="duel2" data-a>
-            <div className="duel2__art duel2__art--g"><Illustration dragon={dragon} championId={d.a.championId} position="40% 25%" /></div>
-            <div className="duel2__art duel2__art--d"><Illustration dragon={dragon} championId={d.b.championId} position="60% 25%" inverse /></div>
+            <div className="duel2__art duel2__art--g"><Illustration dragon={dragon} championId={d.a.championId} position="50% 25%" /></div>
+            <div className="duel2__art duel2__art--d"><Illustration dragon={dragon} championId={d.b.championId} position="50% 25%" /></div>
             <header className="duel2__role">{labels.roles[d.position]}</header>
             <div className="duel2__stats">
               {d.stats.map((s) => {

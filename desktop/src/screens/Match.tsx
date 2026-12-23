@@ -73,12 +73,11 @@ function PostGame({ platform, match }: { platform: Platform; match: MatchDto }) 
     setSens(Math.sign(ORDRE.indexOf(n) - ORDRE.indexOf(onglet)));
     setOnglet(n);
   };
-  const retour = `/summoner/${platform}/${encodeURIComponent(`${vue.riotIdName ?? ''}#${vue.riotIdTag ?? ''}`)}`;
   const tabs = ORDRE.map((id) => ({ id, label: L.tabs[id] }));
 
   return (
     <div className="partie">
-      <MatchEntete match={match} vue={vue} score={scores.get(vue.puuid)} dragon={dragon} compact={compact} retour={retour} />
+      <MatchEntete match={match} vue={vue} score={scores.get(vue.puuid)} dragon={dragon} compact={compact} />
       <div className="partie__corps-onglets">
         <Tabs tabs={tabs} active={onglet} onChange={change} />
         <div ref={zone} key={onglet}>

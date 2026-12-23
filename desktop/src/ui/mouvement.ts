@@ -49,6 +49,16 @@ export function useGlisse(zone: RefObject<HTMLElement | null>, ordre: string): v
   }, [zone, ordre]);
 }
 
+/** Moyenne mobile centrée (fenêtre réduite aux bords) : efface les à-coups d'une partie à l'autre. */
+export function moyenneMobile(v: readonly number[], rayon: number): number[] {
+  return v.map((_, i) => {
+    const r = Math.min(rayon, i, v.length - 1 - i);
+    let s = 0;
+    for (let k = i - r; k <= i + r; k++) s += v[k]!;
+    return s / (2 * r + 1);
+  });
+}
+
 /**
  * Courbe lissée qui passe exactement par chaque valeur, sans jamais dépasser entre deux
  * (interpolation cubique monotone). `f(2.5)` = hauteur à mi-chemin entre les valeurs 2 et 3.

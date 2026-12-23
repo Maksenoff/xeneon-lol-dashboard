@@ -1,13 +1,11 @@
-import { Link } from 'wouter';
 import { MATCH_SCORE_FORMULA, queueLabel, type CompactTimeline, type DataDragon, type GameRow, type MatchDto, type PlayerMatchScore } from '@xeneon/core';
 import { formatDuration, formatKda } from '../../format';
 import { partieLabels as L } from '../../i18n/fr';
 import { Illustration } from '../../ui/Illustration';
-import { Icon } from '../../ui/Icon';
 import { badgesEntete, nomJoueur } from './donnees';
 
-export function MatchEntete({ match, vue, score, dragon, compact, retour }: {
-  match: MatchDto; vue: GameRow; score?: PlayerMatchScore; dragon: DataDragon; compact: CompactTimeline | null; retour: string;
+export function MatchEntete({ match, vue, score, dragon, compact }: {
+  match: MatchDto; vue: GameRow; score?: PlayerMatchScore; dragon: DataDragon; compact: CompactTimeline | null;
 }) {
   const info = match.info;
   const patch = info.gameVersion?.split('.').slice(0, 2).join('.');
@@ -21,7 +19,6 @@ export function MatchEntete({ match, vue, score, dragon, compact, retour }: {
         <div className="bandeau__image"><Illustration dragon={dragon} championId={vue.championId} position="50% 22%" /></div>
       </div>
       <section className="partie__tete" aria-label="Résumé">
-        <Link className="partie__retour" to={retour}><Icon name="back" size={15} />{L.backToProfile(nomJoueur(vue))}</Link>
         <div className="partie__corps">
           <div className="partie__champ avatar-or">
             {icone && <img src={icone} alt="" width={116} height={116} draggable={false} />}

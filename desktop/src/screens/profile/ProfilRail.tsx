@@ -4,7 +4,7 @@ import { oneDecimal, pct } from '../../format';
 import { profilLabels as P, t } from '../../i18n/fr';
 import { AnimatedNumber } from '../../ui/AnimatedNumber';
 import { RankEmblem } from '../../ui/RankEmblem';
-import { courbe } from '../../ui/mouvement';
+import { courbe, moyenneMobile } from '../../ui/mouvement';
 import { teinte } from '../accueilLogique';
 
 /** Courbe de LP des 30 derniers jours (estimée) en tracé lissé qui passe par chaque partie, espacées régulièrement. */
@@ -12,9 +12,10 @@ function MiniCourbe({ valeurs }: { valeurs: number[] }) {
   const g = useMemo(() => {
     const W = 280;
     const H = 70;
-    const f = courbe(valeurs);
-    const lo = Math.min(...valeurs);
-    const hi = Math.max(...valeurs);
+    const lisses = moyenneMobile(valeurs, Math.min(6, Math.max(1, Math.round(valeurs.length / 14))));
+    const f = courbe(lisses);
+    const lo = Math.min(...lisses);
+    const hi = Math.max(...lisses);
     const y = (v: number) => 62 - ((v - lo) / Math.max(1, hi - lo)) * 54;
     const pas = 6;
     const n = (valeurs.length - 1) * pas;
