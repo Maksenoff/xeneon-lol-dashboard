@@ -40,7 +40,7 @@ export function Anneau({ nom, a, b, fmt }: { nom: string; a: number; b: number; 
   const arcs = (
     <g transform="rotate(-90 80 80)" fill="none" strokeWidth="11" strokeLinecap="butt">
       <circle cx="80" cy="80" r={R} stroke={`url(#${id}r)`} strokeDasharray={`${C} ${C}`} strokeDashoffset={0} />
-      <circle cx="80" cy="80" r={R} stroke={`url(#${id}b)`} strokeDasharray={`${monte ? lb : 0} ${C}`} strokeDashoffset={-trou / 2} />
+      <circle cx="80" cy="80" r={R} stroke={`url(#${id}b)`} strokeDasharray={`${monte ? lb : 0} ${C}`} strokeDashoffset={-lr} />
     </g>
   );
   return (
@@ -57,7 +57,7 @@ export function Anneau({ nom, a, b, fmt }: { nom: string; a: number; b: number; 
         <g opacity="0.55" filter={`url(#${id}g)`}>{arcs}</g>
         {arcs}
         <circle className="anneau__disque" cx="80" cy="80" r="43" fill={`url(#${id}d)`} />
-        <text x="80" y="82" textAnchor="middle" className="anneau__pct">{Math.round(part * 100)}<tspan className="anneau__sym">%</tspan></text>
+        <text x="80" y="82" textAnchor="middle" className={`anneau__pct ${part >= 0.5 ? 'anneau__pct--b' : 'anneau__pct--r'}`}>{Math.round(Math.max(part, 1 - part) * 100)}<tspan className="anneau__sym">%</tspan></text>
         <text x="80" y="102" textAnchor="middle" className="anneau__nom">{nom}</text>
       </svg>
       <div className="anneau__vals">
