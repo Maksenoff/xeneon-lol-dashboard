@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RateLimiterRegistry, RiotClient, type CacheEntry, type HttpRequest, type HttpResponse, type MatchDto, type Storage } from '@xeneon/core';
+import { COMPACT_VERSION, RateLimiterRegistry, RiotClient, type CacheEntry, type HttpRequest, type HttpResponse, type MatchDto, type Storage } from '@xeneon/core';
 import { loadCompactTimeline, loadMatch, type MatchDeps } from './loadMatch';
 
 const storage: Storage = { cacheGet: async () => undefined, cacheGetAny: async () => undefined, cacheSet: async () => {}, cachePurge: async () => 0 } satisfies Storage & Record<string, unknown>;
@@ -44,13 +44,13 @@ describe('loadMatch / loadCompactTimeline', () => {
   it('stocke la timeline COMPACTE (pas le brut) et la relit ensuite sans requête', async () => {
     const first = deps(() => ok(TL));
     const compact = await loadCompactTimeline(first.d, 'euw1', MATCH);
-    expect(compact?.v).toBe(1);
+    expect(compact?.v).toBe(COMPACT_VERSION);
     expect(first.d.saveCompact).toHaveBeenCalledTimes(1);
     const saved = (first.d.saveCompact as ReturnType<typeof vi.fn>).mock.calls[0]![1] as string;
     expect(saved).not.toContain('participantFrames');
 
     const second = deps(() => ok({}), { compact: saved });
-    expect((await loadCompactTimeline(second.d, 'euw1', MATCH))?.v).toBe(1);
+    expect((await loadCompactTimeline(second.d, 'euw1', MATCH))?.v).toBe(COMPACT_VERSION);
     expect(second.calls).toEqual([]);
   });
 });

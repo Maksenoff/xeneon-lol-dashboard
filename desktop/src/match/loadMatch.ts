@@ -1,5 +1,6 @@
 import {
   Priority,
+  COMPACT_VERSION,
   compactTimeline,
   getMatch,
   getMatchTimeline,
@@ -35,9 +36,14 @@ export async function loadMatch(deps: MatchDeps, platform: Platform, matchId: st
 export async function loadCompactTimeline(deps: MatchDeps, platform: Platform, match: MatchDto): Promise<CompactTimeline | null> {
   const id = match.metadata.matchId;
   const stored = await deps.getCompact(id);
-  if (stored) return JSON.parse(stored) as CompactTimeline;
-  const tl = await getMatchTimeline(deps.client, regionOf(platform), id, Priority.UserAction);
-  if (!tl) return null;
+  const ancienne = stored ? (JSON.parse(stored) as CompactTimeline) : null;
+  if (ancienne && ancienne.v >= COMPACT_VERSION) return ancienne;
+  // Version plus ancienne (sans la liste des meurtres) : on la reconstruit une fois ; si Riot ne répond pas, on garde l'ancienne.
+  const tl = await getMatchTimeline(deps.client, regionOf(platform), id, Priority.UserAction).catch((e) => {
+    if (ancienne) return null;
+    throw e;
+  });
+  if (!tl) return ancienne;
   const compact = compactTimeline(match, tl);
   await deps.saveCompact(id, JSON.stringify(compact));
   return compact;

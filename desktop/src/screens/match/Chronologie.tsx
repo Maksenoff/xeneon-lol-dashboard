@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CompactTimeline, KeyPoint, ObjectiveEvent } from '@xeneon/core';
+import type { CompactTimeline } from '@xeneon/core';
 import { formatDuration } from '../../format';
-import { matchLabels as ML, partieLabels as L } from '../../i18n/fr';
+import { partieLabels as L } from '../../i18n/fr';
 import { Tooltip } from '../../ui/Tooltip';
 import { courbe } from '../../ui/mouvement';
 import { abscisses, nombre } from './donnees';
+import { mmss as hms, type Marqueur } from './evenements';
+import { IconeEvt } from './IconesEvenements';
 
-const GLYPHE: Record<ObjectiveEvent['kind'], string> = { dragon: 'D', herald: 'H', baron: 'N', grubs: 'L', tower: 'T', inhibitor: 'I' };
 const mmss = (ms: number) => formatDuration(ms / 1000);
 const signe = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nombre(Math.abs(Math.round(n)))}`;
 
 /** Courbe d'écart entre les deux équipes : bleu au-dessus de zéro, rouge en dessous, repères numérotés, objectifs dessous. */
-export function Chronologie({ compact, mode, points }: { compact: CompactTimeline; mode: 'gold' | 'cs'; points: KeyPoint[] }) {
+export function Chronologie({ compact, mode, marqueurs }: { compact: CompactTimeline; mode: 'gold' | 'cs'; marqueurs: Marqueur[] }) {
   const zone = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(900);
   const [survol, setSurvol] = useState<number | null>(null);
@@ -24,10 +25,10 @@ export function Chronologie({ compact, mode, points }: { compact: CompactTimelin
     return () => ro.disconnect();
   }, []);
 
-  const H = 250;
+  const H = 330;
   const pl = 62;
   const pr = 22;
-  const pt = 40;
+  const pt = 122;
   const pb = 30;
   const serie = mode === 'gold' ? compact.goldDiff : compact.csDiff;
   const xs = useMemo(() => abscisses(serie.length, compact.durationMs), [serie.length, compact.durationMs]);
@@ -74,7 +75,16 @@ export function Chronologie({ compact, mode, points }: { compact: CompactTimelin
   }
   const hv = survol === null ? null : { m: xs[survol]!, v: serie[survol]! };
   const unite = mode === 'gold' ? 'or' : 'CS';
-  const objs = compact.objectives.filter((o) => o.kind !== 'tower');
+  const placement = useMemo(() => {
+    const derniers = [-99, -99, -99];
+    return [...marqueurs].sort((a, b) => a.t - b.t).map((m) => {
+      const x = g.x(Math.min(m.t, compact.durationMs) / 60_000);
+      let rang = derniers.findIndex((d) => x - d >= 38);
+      if (rang < 0) rang = derniers.indexOf(Math.min(...derniers));
+      derniers[rang] = x;
+      return { m, x, rang };
+    });
+  }, [marqueurs, g, compact.durationMs]);
 
   return (
     <div className="chrono" ref={zone}>
@@ -102,17 +112,6 @@ export function Chronologie({ compact, mode, points }: { compact: CompactTimelin
           <path d={chemin} fill="none" stroke="#ff8f97" strokeWidth="2.6" strokeLinejoin="round" clipPath="url(#chl)" />
         </g>
         <line className="chrono__zero" x1={pl} x2={W - pr} y1={zeroY} y2={zeroY} />
-        {points.map((k, i) => {
-          const px = g.x(Math.min(k.t, compact.durationMs) / 60_000);
-          const proche = i > 0 && px - g.x(Math.min(points[i - 1]!.t, compact.durationMs) / 60_000) < 26;
-          const dy = proche ? 24 : 0;
-          return (
-            <g key={i} className="chrono__repere">
-              <line x1={px} x2={px} y1={pt - 8 + dy} y2={H - pb} />
-              <circle cx={px} cy={pt - 18 + dy} r="11" /><text x={px} y={pt - 14 + dy} textAnchor="middle">{i + 1}</text>
-            </g>
-          );
-        })}
         {hv && (
           <g className="chrono__curseur">
             <line x1={g.x(hv.m)} x2={g.x(hv.m)} y1={pt - 8} y2={H - pb} />
@@ -126,17 +125,18 @@ export function Chronologie({ compact, mode, points }: { compact: CompactTimelin
           <span className={hv.v >= 0 ? 'texte-win' : 'texte-loss'}>{hv.v === 0 ? 'Égalité' : `${hv.v > 0 ? L.blue : L.red} ${signe(Math.abs(hv.v))} ${unite}`}</span>
         </div>
       )}
-      <div className="chrono__objectifs">
-        {[100, 200].map((id, k) => (
-          <div key={id} className="chrono__couloir">
-            <span className={`chrono__equipe chrono__equipe--${id === 100 ? 'b' : 'r'}`} style={{ width: pl - 8 }}>{id === 100 ? L.blue : L.red}</span>
-            {objs.filter((o) => o.teamId === id).map((o, i) => (
-              <Tooltip key={i} focusable={false} delay={80} content={`${mmss(o.t)}, ${ML.objectiveKinds[o.kind]}, ${id === 100 ? L.blue : L.red}`}>
-                <span className={`hexa hexa--${id === 100 ? 'b' : 'r'}`} style={{ left: g.x(Math.min(o.t, compact.durationMs) / 60_000) - 12 }}>{GLYPHE[o.kind]}</span>
-              </Tooltip>
-            ))}
-            {k === 0 && <span />}
-          </div>
+      <div className="chrono__marqueurs" aria-label="Évènements de la partie">
+        {placement.map(({ m, x, rang }) => (
+          <Tooltip key={m.id} delay={60} content={() => (
+            <div className="evt__bulle">
+              <div className="evt__tete"><IconeEvt type={m.type} detail={m.detail} equipe={m.equipe} n={m.n} taille={30} /><div><div className="tt__title">{m.titre}</div><div className="tt__sub">{hms(m.t)}</div></div></div>
+              {m.lignes.map((l, i) => <p key={i}>{l}</p>)}
+            </div>
+          )}>
+            <button type="button" className="evt" style={{ left: x - 17, top: 4 + rang * 36, '--h': `${H - pb - (4 + rang * 36) - 34}px` } as React.CSSProperties} aria-label={`${hms(m.t)} ${m.titre}`}>
+              <IconeEvt type={m.type} detail={m.detail} equipe={m.equipe} n={m.n} taille={34} />
+            </button>
+          </Tooltip>
         ))}
       </div>
     </div>

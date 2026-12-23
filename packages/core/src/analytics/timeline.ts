@@ -8,7 +8,8 @@
 import { POSITION_ORDER } from '../domain/positions.js';
 import type { MatchDto, MatchTimelineDto, MatchTimelineEvent } from '../riot/types.js';
 
-export const COMPACT_VERSION = 1;
+/** 2 : ajout de la liste des meurtres (`kills`) pour reconstituer combats, multi-kills et séries. */
+export const COMPACT_VERSION = 2;
 /** Retard d'or (équipe gagnante) à partir duquel une victoire est qualifiée de « remontada ». */
 export const COMEBACK_DEFICIT_GOLD = 3000;
 
@@ -76,6 +77,8 @@ export interface CompactTimeline {
   objectives: ObjectiveEvent[];
   builds: Record<string, PlayerBuild>;
   keyPoints: KeyPoint[];
+  /** Meurtres de champions [instant en ms, participantId du tueur, participantId de la victime], dans l'ordre. Absent des anciennes versions. */
+  kills?: Array<[number, number, number]>;
   /** Vainqueur de la partie (100 ou 200), null si inconnu. */
   winner: number | null;
   /** Retard d'or maximal subi par l'équipe gagnante (≥ 0). */
@@ -157,10 +160,12 @@ export function compactTimeline(match: MatchDto, tl: MatchTimelineDto): CompactT
   let firstInhibitor: KeyPoint | null = null;
   const dragons: Record<number, number> = { 100: 0, 200: 0 };
   const keyPoints: KeyPoint[] = [];
+  const kills: Array<[number, number, number]> = [];
 
   for (const e of events) {
     switch (e.type) {
       case 'CHAMPION_KILL':
+        if (e.killerId && e.victimId) kills.push([e.timestamp, e.killerId, e.victimId]);
         if (!firstBlood) firstBlood = { id: 'first_blood', t: e.timestamp, killer: e.killerId || undefined, victim: e.victimId, teamId: e.killerId ? teamOf.get(e.killerId) : undefined };
         break;
       case 'ELITE_MONSTER_KILL': {
@@ -239,6 +244,7 @@ export function compactTimeline(match: MatchDto, tl: MatchTimelineDto): CompactT
     objectives,
     builds,
     keyPoints,
+    kills,
     winner,
     winnerMaxDeficit,
     comeback: winner !== null && winnerMaxDeficit >= COMEBACK_DEFICIT_GOLD,

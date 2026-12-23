@@ -93,6 +93,8 @@ export interface MatchTimelineEvent {
   buildingType?: string;
   laneType?: string;
   killerTeamId?: number;
+  assistingParticipantIds?: number[];
+  shutdownBounty?: number;
   wardType?: string;
   levelUpType?: string;
   beforeId?: number;

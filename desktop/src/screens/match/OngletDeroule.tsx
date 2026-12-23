@@ -1,31 +1,17 @@
 import { useMemo, useState } from 'react';
-import { KEY_POINT_RULES, type CompactTimeline, type DataDragon, type GameRow, type KeyPoint } from '@xeneon/core';
-import { formatDuration } from '../../format';
+import { KEY_POINT_RULES, type CompactTimeline, type DataDragon, type GameRow } from '@xeneon/core';
 import { matchLabels as ML, partieLabels as L } from '../../i18n/fr';
+import { IconeEvt } from './IconesEvenements';
+import { analyser, mmss as hms, nomEquipe, type Decisif } from './evenements';
 import { ItemIcon } from '../../ui/GameIcons';
 import { Icon } from '../../ui/Icon';
 import { Illustration } from '../../ui/Illustration';
 import { Chronologie } from './Chronologie';
 import { idJoueur, nombre } from './donnees';
 
-const mmss = (ms: number) => formatDuration(ms / 1000);
+const mmss = hms;
 const signe = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${nombre(Math.abs(Math.round(n)))}`;
-const equipe = (id: number | undefined) => (id === 200 ? L.red : L.blue);
-const ICONE = { first_blood: 'skull', max_lead: 'coin', turning_point: 'flame', baron: 'bolt', soul: 'sparkle', first_inhibitor: 'shield' } as const;
 const TOUCHES = ['', 'A', 'Z', 'E', 'R'];
-
-function texte(k: KeyPoint, rows: GameRow[], c: CompactTimeline): string {
-  const qui = (pid?: number) => (pid ? idJoueur(rows[pid - 1]) : '');
-  const kp = ML.keyPoint;
-  switch (k.id) {
-    case 'first_blood': return kp.first_blood(qui(k.killer));
-    case 'max_lead': return kp.max_lead(equipe(k.teamId), Math.round(k.gold ?? 0));
-    case 'turning_point': return kp.turning_point(equipe(k.teamId), Math.round(k.gold ?? c.winnerMaxDeficit));
-    case 'baron': return kp.baron(equipe(k.teamId));
-    case 'soul': return kp.soul(equipe(k.teamId));
-    case 'first_inhibitor': return kp.first_inhibitor(equipe(k.teamId));
-  }
-}
 
 /** Écart relevé à intervalles réguliers : qui était devant, et de combien. */
 function Etapes({ serie, fin, unite }: { serie: number[]; fin: number; unite: string }) {
@@ -55,6 +41,23 @@ function passages(items: Array<{ t: number; itemId: number }>) {
   return out;
 }
 
+
+function CarteDecisive({ d }: { d: Decisif }) {
+  return (
+    <article className={`decisif decisif--${d.equipe === 200 ? 'r' : 'b'}`} data-a>
+      <header>
+        <IconeEvt type={d.type} detail={d.detail} equipe={d.equipe} n={d.n} taille={44} />
+        <div><strong>{d.titre}</strong><span>{mmss(d.t)} · équipe {nomEquipe(d.equipe)}</span></div>
+        <b className="decisif__gain">{d.gain > 0 ? `+${nombre(Math.round(d.gain))} or` : ''}</b>
+      </header>
+      {d.lignes.map((l, i) => <p key={i}>{l}</p>)}
+      {d.garde && <span className="decisif__puce"><Icon name="check" size={13} />Avantage conservé jusqu'à la fin</span>}
+    </article>
+  );
+}
+
+const ICONES_EXTRA = { combat: 'swords', remontada: 'flame', vol: 'target', sang: 'skull', domination: 'trophy' } as const;
+
 export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: CompactTimeline | null; rows: GameRow[]; dragon: DataDragon; chargement: boolean }) {
   const [mode, setMode] = useState<'gold' | 'cs'>('gold');
   const [joueur, setJoueur] = useState(() => String(Math.max(1, rows.findIndex((r) => r.win) + 1)));
@@ -63,6 +66,7 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
   const sel = rows[idx];
   const build = compact?.builds[joueur];
   const trajets = useMemo(() => (build ? passages(build.items) : []), [build]);
+  const analyse = useMemo(() => (compact ? analyser(compact, rows, (r) => dragon.championName(r.championId) ?? r.championName) : null), [compact, rows, dragon]);
   const priorite = useMemo(() => {
     if (!build) return '';
     const n = [1, 2, 3].map((s) => ({ s, n: build.skills.filter((x) => x === s).length, premier: build.skills.indexOf(s) }));
@@ -70,39 +74,71 @@ export function OngletDeroule({ compact, rows, dragon, chargement }: { compact: 
   }, [build]);
 
   if (chargement) return <div className="panneau" aria-busy="true"><p className="muted">{L.timelineLoading}</p></div>;
-  if (!compact) return <div className="panneau"><p className="muted">{L.timelineMissing}</p></div>;
+  if (!compact || !analyse) return <div className="panneau"><p className="muted">{L.timelineMissing}</p></div>;
   const serie = mode === 'gold' ? compact.goldDiff : compact.csDiff;
   const fin = compact.durationMs / 60_000;
+  const { clutch, extras, decisifs, marqueurs } = analyse;
+  const cl = clutch ? rows[clutch.joueur - 1] : undefined;
 
   return (
     <div className="deroule2">
       <section className="panneau" data-a>
         <header className="deroule__tete">
-          <div><h2>{mode === 'gold' ? L.goldGap : L.csGap}</h2><p className="deroule__aide">Au-dessus de la ligne, l’équipe <b className="texte-win">bleue</b> est devant ; en dessous, la <b className="texte-loss">rouge</b>. Les numéros dorés renvoient aux points clés ci-dessous.</p></div>
+          <div><h2>{mode === 'gold' ? L.goldGap : L.csGap}</h2><p className="deroule__aide">Au-dessus de la ligne, l’équipe <b className="texte-win">bleue</b> est devant ; en dessous, la <b className="texte-loss">rouge</b>. Passe la souris sur une icône pour voir ce qui s’est passé : premier sang, multi-kills, combats, dragons, Nashor, inhibiteurs…</p></div>
           <div className="puces" role="group" aria-label={L.goldGap}>
             <button type="button" className="puce" aria-pressed={mode === 'gold'} onClick={() => setMode('gold')}>{ML.teamStats.gold}</button>
             <button type="button" className="puce" aria-pressed={mode === 'cs'} onClick={() => setMode('cs')}>CS</button>
           </div>
         </header>
-        <Chronologie compact={compact} mode={mode} points={compact.keyPoints} />
+        <Chronologie compact={compact} mode={mode} marqueurs={marqueurs} />
+        {!compact.kills && <p className="xs faint">Les combats et multi-kills ne sont pas disponibles pour cette partie (timeline enregistrée avec une ancienne version).</p>}
         <Etapes serie={serie} fin={fin} unite={mode === 'gold' ? 'or' : 'CS'} />
       </section>
 
+      {(clutch || extras.length > 0) && (
+        <div className="clutchzone">
+          {clutch && cl && (
+            <section className={`clutch clutch--${clutch.equipe === 200 ? 'r' : 'b'}`} data-a>
+              <span className="clutch__art"><Illustration dragon={dragon} championId={cl.championId} position="50% 15%" /></span>
+              <div className="clutch__contenu">
+                <span className="clutch__etiquette"><Icon name="bolt" size={14} />{clutch.vrai ? 'CLUTCH' : 'FAIT D’ARMES'}</span>
+                <h2>{idJoueur(cl)}</h2>
+                <p className="clutch__champ">{dragon.championName(cl.championId) ?? cl.championName} · équipe {nomEquipe(clutch.equipe)}</p>
+                <p className="clutch__phrase">{clutch.titre} à {mmss(clutch.t)}{clutch.retard > 0 ? <> alors que son équipe était menée de <b>{nombre(Math.round(clutch.retard))} or</b></> : <> pour l’équipe {nomEquipe(clutch.equipe)}</>}.</p>
+                <div className="clutch__chiffres">
+                  <div><small>Écart avant</small><b className={clutch.avant >= 0 ? 'texte-win' : 'texte-loss'}>{signe(clutch.avant)}</b></div>
+                  <Icon name="chevron" size={20} />
+                  <div><small>3 min plus tard</small><b className={clutch.apres >= 0 ? 'texte-win' : 'texte-loss'}>{signe(clutch.apres)}</b></div>
+                  <div className="clutch__sep" />
+                  <div><small>{clutch.vrai ? 'Retournement' : 'Variation'}</small><b className="texte-or">{signe(clutch.apres - clutch.avant)} or</b></div>
+                </div>
+              </div>
+            </section>
+          )}
+          {extras.length > 0 && (
+            <div className="extras">
+              {extras.slice(0, 3).map((x) => (
+                <article key={x.id} className={`extra extra--${x.equipe === 200 ? 'r' : x.equipe === 100 ? 'b' : 'n'}`} data-a>
+                  <span className="extra__medaille"><Icon name={ICONES_EXTRA[x.icone]} size={20} /></span>
+                  <div><small>{x.titre}</small><b>{x.valeur}</b><p>{x.detail}</p></div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <section className="panneau" data-a>
-        <h2>{L.keyPoints}</h2>
-        <ol className="moments">
-          {compact.keyPoints.map((k, i) => (
-            <li key={i}>
-              <span className="moments__num">{i + 1}</span>
-              <span className="moments__icone"><Icon name={ICONE[k.id]} size={16} /></span>
-              <strong>{mmss(k.t)}</strong>
-              <span>{texte(k, rows, compact)}</span>
-            </li>
-          ))}
-        </ol>
+        <h2>Moments décisifs</h2>
+        <p className="deroule__aide">Les évènements qui ont le plus fait pencher l’écart d’or en faveur de leur équipe, avec ce qui s’est passé ensuite.</p>
+        {decisifs.length > 0 ? <div className="decisifs">{decisifs.map((d) => <CarteDecisive key={d.id} d={d} />)}</div> : <p className="muted">Aucun moment ne ressort nettement dans cette partie.</p>}
         <button type="button" className="lien-discret" onClick={() => setFormule((v) => !v)} aria-expanded={formule}>{L.howComputed}</button>
         {formule && (
           <ul className="formule__liste">
+            <li>Multi-kill : au moins 3 éliminations du même joueur, chacune à moins de 10 secondes de la précédente.</li>
+            <li>Combat : au moins 4 éliminations dans un enchaînement, chacune à moins de 15 secondes de la précédente. ACE : les 5 joueurs d’une équipe y sont éliminés.</li>
+            <li>Moment décisif : parmi les multi-kills, combats, Nashor, âmes de dragon et le basculement de la partie, ceux qui font gagner le plus d’or d’écart à leur équipe dans les 3 minutes qui suivent (l’écart est relevé à la minute).</li>
+            <li>Clutch : le multi-kill, ou le meilleur joueur d’un combat (3 kills ou plus), qui retourne le plus l’écart d’or alors que son équipe était menée.</li>
             {Object.entries(KEY_POINT_RULES).map(([id, regle]) => <li key={id}>{regle}</li>)}
             <li>Remontada : l’équipe gagnante a été menée d’au moins 3 000 or à un moment de la partie.</li>
           </ul>
